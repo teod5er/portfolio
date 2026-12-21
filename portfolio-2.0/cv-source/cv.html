@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Teo Peter — CV</title>
+<style>
+  @font-face { font-family: "TT Interphases Pro"; src: url("../fonts/TTInterphasesPro-Medium.ttf"); font-weight: 500; }
+  @font-face { font-family: "TT Interphases Pro"; src: url("../fonts/TTInterphasesPro-Black.ttf"); font-weight: 900; }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "TT Interphases Pro", sans-serif; font-weight: 500;
+    color: #2a2623; background: #fff;
+    font-size: 8.7pt; line-height: 1.36;
+  }
+  :root {
+    --grey: rgba(42, 38, 35, .5); --rule: .5pt solid rgba(42, 38, 35, .25);
+    /* one spacing scale for the whole page */
+    --margin: 13mm; --section: 7mm; --item: 3.4mm;
+  }
+  .page { width: 210mm; height: 297mm; padding: var(--margin); display: flex; flex-direction: column; }
+  a { color: inherit; text-decoration: none; }
+  b, h1, h2 { font-weight: 900; }
+  .dim { color: var(--grey); }
+  ul { list-style: none; }
+
+  /* header: name and role, then a short profile */
+  h1 { font-size: 34pt; line-height: .95; letter-spacing: -0.01em; }
+  .role { font-weight: 900; font-size: 14pt; line-height: 1.1; letter-spacing: -0.01em; margin-top: 2mm; }
+  .profile { margin-top: 5mm; font-size: 9.8pt; line-height: 1.32; }
+
+  /* body: main column (what I did) + sidebar (how to reach me, what I use) */
+  .cols { display: grid; grid-template-columns: 1fr 56mm; column-gap: 10mm; margin-top: var(--section); flex: 1; }
+  section + section { margin-top: var(--section); }
+  h2 { font-size: 8.7pt; padding-bottom: 1.6mm; margin-bottom: 3mm; border-bottom: var(--rule); }
+
+  /* experience / education entries */
+  .entry + .entry { margin-top: var(--item); }
+  .entry .what { font-weight: 900; }
+  .entry .meta { display: flex; justify-content: space-between; gap: 4mm; color: var(--grey); }
+  .entry ul { margin-top: 1.4mm; }
+  .entry li { position: relative; padding-left: 3.4mm; }
+  .entry li + li { margin-top: .9mm; }
+  .entry li::before { content: "–"; position: absolute; left: 0; }
+  .entry p { margin-top: 1.2mm; }
+
+  /* awards: one line each, year on the right */
+  .row { display: flex; justify-content: space-between; gap: 4mm; }
+  .row + .row { margin-top: 1.6mm; }
+
+  /* sidebar: small groups with a grey label */
+  aside .group + .group { margin-top: var(--item); }
+  aside .label { color: var(--grey); }
+  .foot { margin-top: auto; color: var(--grey); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Teo Peter</h1>
+    <p class="role">Product designer &amp; design engineer</p>
+    <p class="profile">Designer with 3+ years of agency experience across digital products, websites and brand identities. MA in Graphic Product Design. I take products from research to a shipped interface, and use Claude Code and GitHub to turn Figma designs into working code.</p>
+  </header>
+
+  <div class="cols">
+    <main>
+      <section>
+        <h2>Experience</h2>
+        <div class="entry">
+          <div class="what">Designer, Sawraft Studio</div>
+          <div class="meta"><span>Digital agency</span><span>Apr 2025 — present</span></div>
+          <ul>
+            <li><b>Frankie</b>, AI student assistant for Frankfurt School: designed the user flows, UI and dashboard; set up a Figma → Claude Code → GitHub workflow so designs ship as committed code.</li>
+            <li><b>LeaseUp</b>, real estate deal platform: ran product research, designed the UX/UI and built the design system.</li>
+            <li><b>Split payments</b>: designed a checkout that lets buyers pay one order with several methods; shipped on the website of Greece’s largest retail chain.</li>
+          </ul>
+        </div>
+        <div class="entry">
+          <div class="what">Student Designer, Social Wizard</div>
+          <div class="meta"><span>Digital agency</span><span>Oct 2022 — Apr 2024</span></div>
+          <ul>
+            <li><b>Studenac</b>, Croatia’s biggest retailer: designed social media campaigns; researched, designed and prototyped a loyalty app with a swipe-based coupon flow. The pitch won a second phase, starting with a new website.</li>
+          </ul>
+        </div>
+        <div class="entry">
+          <div class="what">Freelance</div>
+          <div class="meta"><span>Culture, music &amp; events</span><span>2022 — present</span></div>
+          <ul>
+            <li><b>INmusic festival</b>, Croatia’s biggest music festival: led brand and visual direction across campaigns, the website and on-site signage.</li>
+            <li><b>Tomislav Gotovac Institute</b>: exhibition design for “Who is Otti Berger”; animated identity for Škola grada, a months-long programme about Zagreb.</li>
+            <li><b>Documenta</b>: poster for Marko Tadić’s memorial in Rakov Potok park, praised in a Vizkultura review.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Education</h2>
+        <div class="entry">
+          <div class="what">BA + MA, Graphic Product Design</div>
+          <div class="meta"><span>Faculty of Graphic Arts, University of Zagreb</span><span>2019 — 2024</span></div>
+        </div>
+        <div class="entry">
+          <div class="what">Published research</div>
+          <div class="meta"><span>Acta Graphica · <a href="https://doi.org/10.25027/ag.34.1.1">DOI 10.25027/ag.34.1.1</a></span><span>2026</span></div>
+          <p>“The impact of the brutalist approach to web design on user experience in terms of usability and satisfaction”</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Awards</h2>
+        <div class="row"><span><b>Best Design Days</b>, Student App Design &amp; Pitch, 2nd place</span><span class="dim">2023</span></div>
+        <div class="row"><span><b>Ecotrophelia Europe</b>, Croatian representative, packaging design</span><span class="dim">2021</span></div>
+      </section>
+    </main>
+
+    <aside>
+      <section>
+        <h2>Contact</h2>
+        <div class="group"><div class="label">Email</div><a href="mailto:teo_peter@outlook.com">teo_peter@outlook.com</a></div>
+        <div class="group"><div class="label">Phone</div><a href="tel:+385993494319">+385 99 349 43 19</a></div>
+        <div class="group"><div class="label">Portfolio</div><a href="https://www.teopeter.work">teopeter.work</a></div>
+        <div class="group"><div class="label">LinkedIn</div><a href="https://www.linkedin.com/in/teo-peter-4516621a3/">linkedin.com/in/teo-peter-4516621a3</a></div>
+        <div class="group"><div class="label">Based in</div>Zagreb, Croatia &amp; remote</div>
+      </section>
+
+      <section>
+        <h2>Skills</h2>
+        <div class="group"><div class="label">Design</div>UX/UI, design systems, research &amp; prototyping, brand &amp; creative direction, editorial, motion &amp; video, print production</div>
+        <div class="group"><div class="label">Tools</div>Figma (Design, Make, Motion), Adobe CC (Ps, Ai, Id, Ae, Pr), GitHub, Notion, Jira</div>
+        <div class="group"><div class="label">AI</div>Claude Code + Figma MCP (design to code), Figma Make (layout and flow variants), Nano Banana (mockups, moodboards), generative tools in Adobe CC, ChatGPT (UI copy testing)</div>
+      </section>
+
+      <section>
+        <h2>Languages</h2>
+        Croatian, native<br>English, professional<br>German, currently learning
+      </section>
+
+      <section>
+        <h2>Volunteering</h2>
+        <b>1posto za grad</b>, civic campaigns<br><b>Sindikat biciklista</b>, cyclist advocacy
+      </section>
+    </aside>
+  </div>
+
+  <p class="foot">Last update: 12/2026</p>
+</div>
+</body>
+</html>
