@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Teo Peter · Work</title>
+<meta name="description" content="Teo Peter is a graphic designer & engineer crafting digital products, brandings & visual assets. Zagreb, Croatia & Remote." />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
+<style>
+  @font-face { font-family: "TT Interphases Pro"; src: url("fonts/TTInterphasesPro-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "TT Interphases Pro"; src: url("fonts/TTInterphasesPro-Black.ttf") format("truetype"); font-weight: 900; font-display: swap; }
+  :root {
+    --fs: clamp(26px, 3.1vw, 54px);   /* one display size */
+    --fs-s: clamp(15px, 1.2vw, 20px); /* one text size for small details */
+    --fs-xl: clamp(56px, 8vw, 140px);  /* About + project titles on project pages */
+    --lh: 1.02;
+    --pad: clamp(16px, 1.6vw, 28px);
+    --ink: #2a2623;
+    --paper: #fff;
+    --grey: 38%;   /* soft grey: share of the text colour, works on every background */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* no visible scrollbars anywhere; scrolling still works */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
+  html, body { height: 100%; background: var(--paper); color: var(--ink); }
+  body {
+    font-family: "TT Interphases Pro", "Helvetica Neue", Arial, sans-serif;
+    font-size: var(--fs);
+    font-weight: 500;            /* running text: Medium */
+    line-height: var(--lh);
+    letter-spacing: -0.02em;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  h1, h2, h3, p, blockquote, cite { font: inherit; }
+  a { color: inherit; text-decoration: none; }
+  a:hover, button:hover { opacity: .55; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; letter-spacing: inherit; }
+  .dim { color: color-mix(in srgb, currentColor var(--grey), transparent); }
+  .small { font-size: var(--fs-s); line-height: 1.25; letter-spacing: 0; }
+
+  /* intro sits underneath; the carousel slides over it */
+  .intro {
+    position: fixed; left: 0; top: 0; z-index: 0;
+    width: max(380px, 54vw); height: 100vh; height: 100dvh;
+    padding: var(--pad);
+    display: flex; flex-direction: column;
+  }
+  .intro p + p { margin-top: 1em; }
+  .intro p { max-width: 15em; font-weight: 900; }  /* hero statement in Black */
+  .intro .foot {
+    margin-top: auto;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 1em;
+  }
+  .intro .updated { white-space: nowrap; }
+  .intro .foot nav { display: flex; flex-direction: column; }
+
+  /* carousel: items positioned by JS, all bottom-aligned, the next one grows as it arrives */
+  .stage { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; transform-origin: right bottom; }
+  .item {
+    position: absolute; left: 0; top: 0;
+    padding: var(--pad);
+    display: flex; flex-direction: column;
+    pointer-events: auto;
+    will-change: transform, width, height;
+  }
+  .card { color: var(--fg, #fff); background: var(--bg); overflow: hidden; }
+  .card .meta { position: relative; z-index: 1; white-space: nowrap; }
+  /* category · year, pinned to the bottom-left corner */
+  .card .meta-foot { position: absolute; left: var(--pad); bottom: var(--pad); }
+  .title { font-weight: 900; }   /* titles: Black */
+  .xl { display: block; font-size: var(--fs-xl); line-height: .92; letter-spacing: -0.035em; margin-bottom: .15em; }
+  .card:not(.show-title) .meta { visibility: hidden; }
+  .card .media {
+    position: absolute; inset: max(16%, calc(var(--fs) * 1.1 + var(--pad) * 3)) 8% max(12%, calc(var(--fs-s) * 2.5 + var(--pad) * 3)) 8%;  /* never under the title or the category line */
+    display: flex; justify-content: center; align-items: center;
+    pointer-events: none;
+  }
+  .card .media img, .card .media video {
+    height: 100%; width: auto; max-width: 100%;
+    object-fit: contain; display: block;
+  }
+  .card .media.pair img { max-width: 50%; }
+  .card .media.wide img, .card .media.wide video { height: auto; max-height: 100%; width: 100%; }
+  .card[data-open], .card[data-href] { cursor: pointer; }
+  .card:focus-visible { outline: 3px solid var(--fg, #fff); outline-offset: -6px; }
+
+  /* About: big title and the details, from the top-left */
+  .outro { background: var(--paper); justify-content: flex-start; }  /* About reads from the top-left */
+  /* details: four blocks in a 2 × 2 grid, grey label on top */
+  .about-meta { margin-top: 2em; max-width: 36em; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6em 1.5em; }
+  .about-meta h3 { margin-bottom: .25em; }
+  .about-meta a { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }
+
+  /* ---------- view switch: Work (carousel) / Index (list), top-right ---------- */
+  .view-switch {
+    position: fixed; top: var(--pad); right: var(--pad); z-index: 6;
+    display: flex; gap: .8em; color: #fff; mix-blend-mode: difference;  /* readable on every card */
+  }
+  .view-switch button[aria-pressed="false"] { color: color-mix(in srgb, currentColor var(--grey), transparent); }
+
+  /* ---------- index: every work as one row, edge to edge; the hovered work floats by the cursor ---------- */
+  .index {
+    position: fixed; inset: 0; z-index: 5;
+    background: var(--paper); color: var(--ink);
+    visibility: hidden;
+  }
+  body.is-index .index { visibility: visible; }
+  .index-col {
+    height: 100%; overflow-y: auto; padding: var(--pad);
+    padding-top: calc(var(--fs-s) * 1.25 + var(--pad) * 2);  /* clear of the switch */
+    display: flex; flex-direction: column;
+  }
+  .index-list { margin-top: auto; list-style: none; }  /* bottom-aligned, like the intro footer */
+  /* the "Projects" column heading is the category filter: a small drop-down */
+  .index-dd { position: relative; }
+  .index-dd > button { color: var(--ink); display: inline-flex; align-items: center; gap: .4em; }
+  .index-dd .chev { width: .6em; height: .6em; transition: transform .2s; }
+  .index-dd.open .chev { transform: rotate(180deg); }
+  .index-dd ul {
+    position: absolute; left: 0; bottom: calc(100% + .5em); z-index: 2; list-style: none;  /* opens upward, into the empty space above the list */
+    background: var(--paper); color: var(--ink); padding: .5em 1em .5em 0; min-width: 12em;
+    visibility: hidden;
+  }
+  .index-dd.open ul { visibility: visible; }
+  .index-dd li button { display: flex; gap: .4em; padding: .15em 0; }
+  .index-dd li button[aria-pressed="false"] { color: color-mix(in srgb, currentColor var(--grey), transparent); }
+  .index-dd .n { font-size: .75em; vertical-align: .35em; }
+  .index-row[hidden] { display: none; }
+  .index-row {
+    /* titles at the display size get the room; the small columns sit narrow on the right */
+    display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--fs-s) * 14) calc(var(--fs-s) * 2.5); column-gap: var(--pad); align-items: baseline;
+    padding: .12em 0 .16em; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .index-head { padding-bottom: .5em; }
+  .index-row:last-child { border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+  .index-row .year { text-align: right; }
+  .index-row .client { white-space: nowrap; }
+  .index-head { border-top: 0; }
+  .index-row[data-open], .index-row[data-href] { cursor: pointer; }
+  .index-list:hover .index-row:not(.index-head):not(:hover) { color: color-mix(in srgb, currentColor var(--grey), transparent); }
+  .index-row.soon { color: color-mix(in srgb, currentColor var(--grey), transparent); cursor: default; }
+  /* floating preview: follows the cursor, never catches it */
+  .index-preview {
+    position: fixed; left: 0; top: 0; z-index: 1; pointer-events: none;
+    display: flex; height: 34vh; visibility: hidden;
+  }
+  body.is-index .index-preview.on { visibility: visible; }  /* never outlives the index */
+  .index-preview img, .index-preview video { height: 100%; width: auto; display: block; }
+
+  /* ---------- project detail ---------- */
+  .detail {
+    position: fixed; inset: 0; z-index: 10;
+    background: var(--bg); color: var(--fg, #fff);
+    overflow-y: auto;
+    transform: translateY(100%);
+    /* hide only after the slide down has finished, so closing animates too */
+    transition: transform .55s cubic-bezier(.7,0,.2,1), visibility 0s linear .55s;
+    visibility: hidden;
+  }
+  .detail.open { transform: none; visibility: visible; transition: transform .55s cubic-bezier(.7,0,.2,1), visibility 0s; }
+  /* close: the word "Close", exactly where the Work / Index switch sits on the landing page.
+     It lives outside the panel (a fixed element inside a moving, scrolling panel would move with it)
+     and slides in and out on the same curve */
+  .detail-close {
+    position: fixed; top: var(--pad); right: var(--pad); z-index: 11;
+    color: var(--fg, #fff);
+    transform: translateY(100vh);
+    transition: transform .55s cubic-bezier(.7,0,.2,1), visibility 0s linear .55s;
+    visibility: hidden;
+  }
+  .detail-close.open { transform: none; visibility: visible; transition: transform .55s cubic-bezier(.7,0,.2,1), visibility 0s; }
+  .detail-close:hover { opacity: .55; }
+  .detail-close svg { display: block; width: calc(var(--fs-s) * 1.1); height: calc(var(--fs-s) * 1.1); }
+  /* project page hero mirrors the landing page: the name and one grey sentence top-left in the
+     display size, then one row at the bottom: details under the intro column, the description
+     where the works begin. Below it every image runs edge to edge with no gaps, the hero image first */
+  .d-hero {
+    min-height: 70vh; min-height: 70svh; padding: var(--pad);
+    display: grid; grid-template-columns: calc(max(380px, 54vw) - var(--pad)) 1fr; grid-template-rows: 1fr auto; row-gap: 3em;
+  }
+  .d-head { grid-column: 1 / -1; padding-right: calc(var(--fs-s) * 4); }
+  .d-head h1 { font-weight: 900; font-size: var(--fs-xl); line-height: .92; letter-spacing: -0.035em; max-width: 12em; }  /* the project name, large */
+  .d-head .lead { font-weight: 900; margin-top: .8em; max-width: 15em; }  /* same measure as the intro */
+  .d-meta { align-self: end; }
+  /* description: its own band under the hero image, starting where the works start on the landing page */
+  /* description: under the hero image, in the same type as the statement above, from the left edge */
+  .d-desc { padding: calc(var(--pad) * 3) var(--pad); }
+  .d-body { font-weight: 900; max-width: 70%; }
+  .d-body a, .d-body a .aw > span, .about-meta a .aw > span { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }  /* words sit in their own boxes, so the underline goes on each word */
+
+  .d-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .d-gallery figure { margin: 0; }
+  .d-gallery figure.full { grid-column: 1 / -1; }
+  .d-gallery img, .d-gallery video { width: 100%; height: auto; display: block; }
+
+
+  /* ---------- mobile: plain vertical stack ---------- */
+  /* ---------- mobile: one plain column, one spacing unit (--pad) everywhere ---------- */
+  @media (max-width: 760px) {
+    :root { --fs: 28px; --fs-s: 15px; --fs-xl: 52px; --pad: 16px; }
+    body { overflow: auto; }
+
+    /* the switch sits at the top of the page and scrolls away (it stays put over the index) */
+    .view-switch { position: absolute; }
+    body.is-index .view-switch { position: fixed; }
+
+    /* intro: clear of the switch, links at the bottom of the first screen */
+    .intro { position: relative; width: 100%; height: auto; min-height: 80svh; padding-top: calc(var(--fs-s) * 1.25 + var(--pad) * 2); }
+
+    /* cards: tall portrait frames (4:5): title on top, the work centred in the middle, category · client and year at the bottom */
+    .stage { position: static; overflow: visible; pointer-events: auto; }
+    .item { position: relative; transform: none !important; width: 100% !important; height: auto !important; aspect-ratio: 4 / 5; }
+    .card .meta { visibility: visible !important; white-space: normal; }
+    .card .aw > span { transform: none; }
+    .card .media { position: relative; inset: auto; flex: 1; min-height: 0; margin: calc(var(--pad) * 1.5) 0; gap: var(--pad); }
+    .card .media img, .card .media video { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
+    .card .media.pair img { max-width: calc(50% - var(--pad) / 2); }
+    .card .media.wide img, .card .media.wide video { width: 100%; height: auto; max-height: 100%; }
+    .card .meta-foot { position: static; }
+
+    /* about: from the top, no forced height */
+    .outro { min-height: 0; padding-top: calc(var(--pad) * 3); padding-bottom: calc(var(--pad) * 4); }
+    .about-meta { grid-template-columns: 1fr; gap: 1.2em; }
+
+    /* index: title and year */
+    .index-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .index-row .client { display: none; }
+    .index-preview { display: none; }
+
+    /* project page: name, statement, description, details, then the images one per row */
+    .d-hero { grid-template-columns: 1fr; min-height: 0; row-gap: 1.5em; padding-bottom: calc(var(--pad) * 3); }
+    .d-desc { padding: calc(var(--pad) * 2) var(--pad); }
+    .d-body { max-width: none; }
+    .d-gallery { grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) { .detail { transition: none; } }
+
+  /* text animation: each word rises out of its own mask, one after another (no fading) */
+  .aw { display: inline-block; vertical-align: top; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
+  .aw > span { display: inline-block; transform: translateY(110%); }
+  .a-in .aw > span { animation: rise .6s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
+  @keyframes rise { to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .aw > span { transform: none; } .a-in .aw > span { animation: none; } }
+</style>
+</head>
+<body>
+
+<section class="intro" id="intro">
+  <p>Teo Peter is a graphic designer &amp; engineer experienced in digital and print.</p>
+  <p class="dim">Focused on results, clear and consistent design and practical AI integration.</p>
+  <div class="foot">
+    <nav class="small dim" aria-label="Contact">
+      <a href="https://www.linkedin.com/in/teo-peter-4516621a3/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="mailto:teo_peter@outlook.com">Mail</a>
+      <span class="updated">Last update: 12/2026</span>
+    </nav>
+  </div>
+</section>
+
+<main class="stage" id="stage" aria-label="Work"></main>
+
+<nav class="view-switch small" aria-label="View">
+  <button type="button" data-view="work" aria-pressed="true">Work</button>
+  <button type="button" data-view="index" aria-pressed="false">Index</button>
+</nav>
+
+<section class="index" id="index" aria-label="Index of work" aria-hidden="true"></section>
+
+<article class="detail" id="detail" aria-hidden="true"></article>
+<button class="detail-close" id="detailClose" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+
+<script>
+const IMG = "img/";
+const projects = [
+  {
+    slug: "who-is-otti-berger", cats: ["Print"], title: "Who is Otti Berger", tag: "Exhibition design", year: "2022",
+    bg: "#11103a", media: ["publishing_otti-berger_1a.jpg", "publishing_otti-berger_1b.jpg"],
+    gallery: ["publishing_otti-berger_0_hero.jpg"],
+    client: "Tomislav Gotovac Institute", services: "Art direction, Graphic design",
+    lead: "An exhibition built from fragments of Otti Berger's life and work.",
+    note: ["Otti Berger was a Bauhaus textile artist. Only fragments of her life and work survive.", "The design sets these pieces side by side and lets visitors put her story together."],
+    blocks: [["The brief","Tell the story of Otti Berger, a Bauhaus textile artist whose life survives only in fragments."],["Constraints","With so much missing, the design could not pretend to show a complete biography."],["Outcome","An exhibition that places the fragments side by side and leaves the gaps visible."],["Impact","Visitors piece her story together themselves, which makes her absence part of the experience."]],
+  },
+  {
+    slug: "split-payments", cats: ["Product"], title: "Split payments integration", tag: "Product design", year: "2022",
+    bg: "#c43026", media: ["web_split-payments_0_hero.jpg"], wide: true,
+    gallery: ["web_split-payments_1a.jpg", "web_split-payments_1b.jpg"],
+    client: "E-commerce Retailer", services: "Research, Product design",
+    lead: "A checkout that lets buyers pay for one order with more than one payment method.",
+    note: ["Buyers wanted to split one order between payment methods. The old checkout allowed only one.", "The new flow fits into the existing website, so paying two ways feels like a normal step."],
+    blocks: [["The problem","Buyers wanted to pay for one order with more than one method, but the checkout allowed only one."],["Constraints","The new option had to fit into the existing checkout without confusing buyers who pay the usual way."],["Outcome","A checkout flow where splitting a payment is just one more clear step."],["Impact","Successfully integrated into the website of the largest retail chain in Greece."]],
+  },
+  {
+    slug: "jadrolinija", cats: ["Product"], title: "Jadrolinija's new digital experience", tag: "UX research, UI design", year: "2026",
+    bg: "#2341f2", media: ["app_jadrolinija_1a.jpg", "app_jadrolinija_1b.jpg"],
+    gallery: ["app_jadrolinija_0_hero.mp4"],
+    client: "Jadrolinija", services: "UX research, UI design, Prototyping",
+    lead: "Island hopping imagined easier than ever before.",
+    note: ["Jadrolinija connects Croatia's mainland and islands. Most trips now start on a phone: find a line, buy a ticket, check a departure.", "Research and prototypes tested ideas early, so island hopping feels easy."],
+    blocks: [["The brief","Propose a new concept for Jadrolinija's digital experience as part of a student UX/UI course."],["Constraints","The app serves locals, commuters and tourists, often on the move and in a hurry."],["Outcome","A concept for a clearer digital experience, shaped by research and early prototypes."],["Impact","A proposal for how island hopping could feel easier, from finding a line to buying a ticket."]],
+  },
+  {
+    slug: "look-the-doors-are-open", cats: ["Print"], title: "Look, the doors are open", tag: "Poster design", year: "2026",
+    bg: "#0d1f0e", media: ["publishing_look-the-doors-are-open_1a.jpg", "publishing_look-the-doors-are-open_1b.jpg"],
+    gallery: ["publishing_look-the-doors-are-open_0_hero.jpg"],
+    client: "Documenta", services: "Graphic design",
+    lead: "A poster for Marko Tadić's temporary memorial in Rakov Potok park.",
+    note: ["Marko Tadić built a room in the middle of the park, a space you could stumble upon and walk into.", "The text follows the room's floor plan. To read it, you tilt your head, just like the surprise of finding the room."],
+    blocks: [["The brief","Announce a temporary memorial that is less a monument and more a room you discover by chance."],["Constraints","The poster had to carry the feeling of surprise from the park, without showing the room itself."],["Outcome","Typography that follows the room's floor plan, so reading the poster becomes a small physical act."],["Impact","The exhibition took place and received positive reviews, including on <a href='https://vizkultura.hr/svjetlo-u-mraku-zaborava/' target='_blank' rel='noopener'>Vizkultura</a>, the Croatian portal for design and visual culture."]],
+    quote: ["This sense of discovery is also suggested by the excellent poster for the event, designed by Teo Peter.", "Ljubica Anđelković Džambić, Vizkultura"],
+  },
+  {
+    slug: "skola-grada", cats: ["Identity"], title: "Škola grada", tag: "Identity, Animation", year: "2026",
+    bg: "#79f1f8", fg: "#2a2623", media: ["publishing_skola-grada_skola-grada-hero.jpg"], wide: true,
+    gallery: ["publishing_skola-grada_1a.jpg", "publishing_skola-grada_2a.jpg"],
+    client: "Tomislav Gotovac Institute", services: "Graphic design, Animation",
+    lead: "Škola Grada (School of the City) is a months-long program about Zagreb, run by the Tomislav Gotovac Institute. Its identity is playful and made to work online.",
+    note: ["The program runs for months, and every lecture and event needs its own announcement.", "Bold letters and bright colours move around in animation. Playful, but always easy to recognise."],
+    blocks: [["The brief","A program that runs for months needs a steady stream of announcements, one for every lecture and event."],["Constraints","The identity lives mostly online, so it had to work in small formats and in motion, and stay quick to adapt."],["Outcome","A flexible system of bold letters and bright colours that turns each new announcement into a quick variation."],["Impact","Every post feels fresh, yet the program is recognisable at first glance."]],
+  },
+  {
+    slug: "studenac", cats: ["Product"], title: "Loyalty app for Croatia's biggest retailer", tag: "Product design", year: "2022",
+    bg: "#ff6d00", media: ["app_studenac_2a.jpg", "app_studenac_2b.jpg"],
+    gallery: ["app_studenac_0_hero.mp4"],
+    client: "Studenac", services: "Research, Product design, Prototyping",
+    lead: "Swipe through weekly coupons and deals. Saving made quick and fun.",
+    note: ["The app turns weekly coupons into a small game: swipe through offers and keep the ones you like.", "The flow is quick enough to use in a store aisle and simple enough for every customer."],
+    blocks: [["The problem","Weekly coupons and deals were easy to miss and slow to browse."],["Constraints","The app had to work for every customer and be quick enough to use in a store aisle."],["Outcome","A swipe-based flow that turns browsing coupons into a small game."],["Impact","The concept was successfully pitched, and a second phase of the project followed, starting with a new website."]],
+  },
+  {
+    slug: "diskrepancija-journal", cats: ["Print"], title: "Diskrepancija Journal", tag: "Visual direction, Layout", year: "2022",
+    bg: "#e7e7e7", fg: "#2a2623", media: ["publishing_diskrepancija_0_hero.jpg"], wide: true,
+    gallery: ["publishing_diskrepancija_1a.jpg", "publishing_diskrepancija_1b.jpg"],
+    client: "Sociology Students Association", services: "Visual direction, Layout",
+    lead: "Student Journal for Social Sciences and Humanities.",
+    note: ["A printed journal where social science and humanities students publish their research.", "The cover, a roll of toilet paper on black, points to 2020 and the pandemic panic buying."],
+    blocks: [["The brief","Give student research in the social sciences and humanities a printed home that reads well and looks confident."],["Constraints","Long academic texts, many authors and a student budget all had to fit into one consistent layout."],["Outcome","A calm, readable layout inside, and a cover that comments on 2020 with a single object."],["Impact","The journal was printed and launched in front of 100+ students and collaborators, with positive reactions."]],
+  },
+  {
+    slug: "frankie", cats: ["Product", "Web"], title: "Frankie AI assistant", tag: "Web, UX/UI flows", year: "2026",
+    bg: "#3b3733", media: ["web_frankie_0_hero.jpg"], wide: true,
+    external: "https://frankie.frankfurt-school.de/", client: "Frankfurt School",
+  },
+  {
+    slug: "vlado-martek", cats: ["Web"], title: "Website for Croatian artist Vlado Martek", tag: "Web design & development", year: "2026",
+    bg: "#e63323", media: ["web_vlado-martek_1.png"], wide: true,
+    client: "Vlado Martek",
+    lead: "An online archive of Vlado Martek's work: books, samizdat, paintings, actions, slogans and photographs, from 1976 to today.",
+    note: ["Five decades of work in one place, each piece with its title, year and category.", "Visitors browse the archive as a gallery, a grid or a list, filter it by category, and read it in Croatian or English."],
+  },
+];
+
+// every image of every project, in the original order (shown on the project page)
+const ALL_MEDIA = {
+"vlado-martek": [
+"web_vlado-martek_1.png",
+"web_vlado-martek_2a.png",
+"web_vlado-martek_2b.png",
+"web_vlado-martek_3.png",
+"web_vlado-martek_4.png",
+"web_vlado-martek_5.png",
+"web_vlado-martek_hero_0.png"
+],
+"frankie": [
+"web_frankie_0_hero.jpg"
+],
+"skola-grada": [
+"publishing_skola-grada_skola-grada-hero.jpg",
+"publishing_skola-grada_1a.jpg",
+"publishing_skola-grada_1b.mp4",
+"publishing_skola-grada_2a.jpg",
+"publishing_skola-grada_2b.mp4",
+"publishing_skola-grada_3.jpg"
+],
+"diskrepancija-journal": [
+"publishing_diskrepancija_0_hero.jpg",
+"publishing_diskrepancija_1a.jpg",
+"publishing_diskrepancija_1b.jpg",
+"publishing_diskrepancija_2a.jpg",
+"publishing_diskrepancija_2b.jpg",
+"publishing_diskrepancija_3.jpg",
+"publishing_diskrepancija_4.jpg",
+"publishing_diskrepancija_5.jpg"
+],
+"look-the-doors-are-open": [
+"publishing_look-the-doors-are-open_0_hero.jpg",
+"publishing_look-the-doors-are-open_1a.jpg",
+"publishing_look-the-doors-are-open_1b.jpg",
+"publishing_look-the-doors-are-open_2a.jpg",
+"publishing_look-the-doors-are-open_2b.jpg",
+"publishing_look-the-doors-are-open_3.jpg"
+],
+"split-payments": [
+"web_split-payments_0_hero.jpg",
+"web_split-payments_1a.jpg",
+"web_split-payments_1b.jpg",
+"web_split-payments_2a.mp4",
+"web_split-payments_2b.mp4",
+"web_split-payments_3.jpg",
+"web_split-payments_4.jpg",
+"web_split-payments_5.jpg"
+],
+"who-is-otti-berger": [
+"publishing_otti-berger_0_hero.jpg",
+"publishing_otti-berger_1a.jpg",
+"publishing_otti-berger_1b.jpg",
+"publishing_otti-berger_2a.jpg",
+"publishing_otti-berger_2b.jpg",
+"publishing_otti-berger_3.mp4",
+"publishing_otti-berger_4.jpg",
+"publishing_otti-berger_5.jpg"
+],
+"jadrolinija": [
+"app_jadrolinija_0_hero.mp4",
+"app_jadrolinija_1a.jpg",
+"app_jadrolinija_1b.jpg",
+"app_jadrolinija_2a.jpg",
+"app_jadrolinija_2b.jpg",
+"app_jadrolinija_3.mp4",
+"app_jadrolinija_4.jpg"
+],
+"studenac": [
+"app_studenac_0_hero.mp4",
+"app_studenac_1a.mp4",
+"app_studenac_1b.mp4",
+"app_studenac_2a.jpg",
+"app_studenac_2b.jpg",
+"app_studenac_3.mp4",
+"app_studenac_4.jpg",
+"app_studenac_5.jpg"
+]
+};
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const mediaEl = (f, alt, attrs = "") => f.endsWith(".mp4")
+  ? `<video src="${IMG + f}" autoplay muted loop playsinline ${attrs}></video>`
+  : `<img src="${IMG + f}" alt="${esc(alt)}" loading="lazy" decoding="async" ${attrs}>`;
+
+const stage = document.getElementById("stage");
+stage.insertAdjacentHTML("beforeend", projects.map(p => {
+  const cls = p.wide ? "wide" : p.media.length > 1 ? "pair" : "";
+  // the whole card is the link: click (or Enter) opens the project
+  const link = p.soon ? "" : p.external
+    ? `data-href="${p.external}" role="link" tabindex="0" aria-label="${esc(p.title)} (opens site)"`
+    : `data-open="${p.slug}" role="link" tabindex="0" aria-label="${esc(p.title)}"`;
+  return `<section class="item card" style="--bg:${p.bg};--fg:${p.fg || "#fff"}" id="${p.slug}" ${link}>
+    <div class="meta"><span class="title">${esc(p.title)}</span></div>
+    <div class="media ${cls}">${p.media.map(f => mediaEl(f, p.title)).join("")}</div>
+    <div class="meta meta-foot small">${esc(p.tag)}${p.client ? " for " + esc(p.client) : ""}<br>${p.year}</div>
+  </section>`;
+}).join("") + `
+  <section class="item outro" id="about">
+    <h2 class="title xl">About</h2>
+    <div class="about-meta small">
+      <div><h3 class="dim">Experience</h3>
+        <p>Sawraft Studio, Designer <span class="dim">2025 — now</span></p>
+        <p>Social Wizard, Student Designer <span class="dim">2022 — 24</span></p></div>
+      <div><h3 class="dim">Education</h3>
+        <p>BA + MA Graphic Product Design, University of Zagreb <span class="dim">2019 — 24</span></p></div>
+      <div><h3 class="dim">Recognition</h3>
+        <p><a href="https://doi.org/10.25027/ag.34.1.1" target="_blank" rel="noopener">Research paper on brutalist web design</a>, Acta Graphica <span class="dim">2026</span></p>
+        <p>Best Design Days, 2nd place <span class="dim">2023</span></p></div>
+      <div><h3 class="dim">Contact</h3>
+        <p><a href="mailto:teo_peter@outlook.com">teo_peter@outlook.com</a></p>
+        <p><a href="https://www.linkedin.com/in/teo-peter-4516621a3/" target="_blank" rel="noopener">LinkedIn</a> · <a href="Teo_Peter_CV_26.pdf" download>CV (PDF)</a></p></div>
+    </div>
+  </section>`);
+
+
+
+/* ---------- text animation ---------- */
+// wrap each word in a mask so it can rise into place; links and inline tags are kept
+function splitWords(root) {
+  if (root.dataset.split) return;
+  root.dataset.split = "1";
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) if (walker.currentNode.nodeValue.trim()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const frag = document.createDocumentFragment();
+    node.nodeValue.split(/(\s+)/).forEach(part => {
+      if (!part) return;
+      if (/^\s+$/.test(part)) { frag.append(" "); return; }
+      const mask = document.createElement("span"); mask.className = "aw";
+      const word = document.createElement("span"); word.textContent = part;
+      mask.append(word); frag.append(mask);
+    });
+    node.replaceWith(frag);
+  });
+}
+function animateText(root, delay = 0) {
+  splitWords(root);
+  // every word gets its own step; long texts use a shorter step so the whole block still lands within ~1.6s
+  const words = root.querySelectorAll(".aw > span");
+  const step = Math.min(55, 1600 / Math.max(1, words.length - 1));
+  words.forEach((w, i) => w.style.setProperty("--d", Math.round(delay + i * step) + "ms"));
+  root.classList.remove("a-in");
+  void root.offsetWidth; // restart
+  root.classList.add("a-in");
+  return delay + (words.length - 1) * step + 600; // ms until the last word is in place
+}
+const resetText = root => root.classList.remove("a-in");
+
+/* ---------- carousel ---------- */
+// Items are laid out left to right, bottom-aligned. An item is full size once its left edge
+// reaches the intro column; further right it is smaller, so the next work grows as it arrives.
+const desktop = matchMedia("(min-width: 761px)");
+const items = [...stage.querySelectorAll(".item")];
+const isOutro = items.map(el => el.classList.contains("outro")); // the About panel never shrinks
+const MIN_SCALE = 0.25;
+let W, H, introW, full = [], maxS = 0;
+let S = 0, target = 0, raf = 0, gap0 = 0;
+
+function measure() {
+  W = innerWidth; H = innerHeight;
+  introW = Math.max(380, W * 0.54);
+  full = items.map((el, i) => isOutro[i] ? introW : W * 0.9);
+  // scrolled to the end when the last item sits flush with the right edge
+  let lo = 0, hi = introW + full.reduce((a, b) => a + b, 0) + W;
+  for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; lastRightEdge(mid) > W ? lo = mid : hi = mid; }
+  maxS = lo;
+  target = Math.min(target, maxS); S = Math.min(S, maxS);
+  gap0 = Math.max(0, W - (introW + full[0] * scaleAt(introW)));
+  render();
+}
+
+// full size only at the left edge of the screen, smaller the further right it is,
+// so every work, the first one included, grows as it slides in
+function scaleAt(x) {
+  if (x <= 0) return 1;
+  return 1 - (1 - MIN_SCALE) * Math.min(1, x / (W * 0.75));
+}
+function lastRightEdge(s) {
+  let x = introW - s;
+  for (let i = 0; i < full.length; i++) x += full[i] * (isOutro[i] ? 1 : scaleAt(x));
+  return x;
+}
+
+function render() {
+  if (!desktop.matches) { items.forEach(el => { el.style.width = el.style.height = el.style.transform = ""; }); return; }
+  // on the landing view the first work sits flush with the right edge (and the next one is
+  // off-screen); this offset fades out as you start scrolling
+  const off = gap0 * Math.max(0, 1 - S / introW);
+  let x = introW - S;
+  items.forEach((el, i) => {
+    const k = isOutro[i] ? 1 : scaleAt(x);
+    const w = full[i] * k, h = H * k;
+    el.style.width = w + "px";
+    el.style.height = h + "px";
+    el.style.transform = `translate3d(${x + off}px, ${H - h}px, 0)`;
+    const show = k >= 0.5; // title appears once the work is half the screen tall
+    if (show !== el.classList.contains("show-title")) {
+      el.classList.toggle("show-title", show);
+      el.querySelectorAll(".meta").forEach(meta => show ? animateText(meta) : resetText(meta));
+    }
+    if (isOutro[i] && !el.dataset.seen && x < W * 0.85) { el.dataset.seen = "1"; animateText(el); }
+    x += w;
+  });
+}
+
+function tick() {
+  S += (target - S) * 0.14;
+  if (Math.abs(target - S) < 0.3) S = target;
+  render();
+  raf = S === target ? 0 : requestAnimationFrame(tick);
+}
+function go(to) {
+  target = Math.max(0, Math.min(maxS, to));
+  if (!raf) raf = requestAnimationFrame(tick);
+}
+
+addEventListener("wheel", e => {
+  if (!desktop.matches || detail.classList.contains("open") || indexOpen()) return;
+  e.preventDefault();
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  go(target + d * (e.deltaMode === 1 ? 32 : 1));
+}, { passive: false });
+
+let touchX = null;
+addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, { passive: true });
+addEventListener("touchmove", e => {
+  if (!desktop.matches || touchX === null || detail.classList.contains("open") || indexOpen()) return;
+  const x = e.touches[0].clientX;
+  go(target + (touchX - x) * 1.5);
+  touchX = x;
+}, { passive: true });
+
+addEventListener("keydown", e => {
+  if (detail.classList.contains("open")) { if (e.key === "Escape") closeDetail(); return; }
+  if (indexOpen()) { if (e.key === "Escape") setView("work"); return; }
+  const card = e.target.closest && e.target.closest(".card[role=link]");
+  if (card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); card.click(); return; }
+  if (!desktop.matches) return;
+  const step = W * 0.6;
+  if (e.key === "ArrowRight" || e.key === "PageDown") go(target + step);
+  if (e.key === "ArrowLeft" || e.key === "PageUp") go(target - step);
+  if (e.key === "Home") go(0);
+  if (e.key === "End") go(maxS);
+});
+addEventListener("resize", measure);
+desktop.addEventListener("change", measure);
+measure();
+// the first work is shown scaled to nothing at first, so lazy loading would hold its images back
+stage.querySelectorAll(".card:first-of-type img").forEach(img => img.loading = "eager");
+const introDone = animateText(document.getElementById("intro"), 150);
+// while the intro text is still landing, the first work grows out of the bottom-right corner
+if (desktop.matches && !location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  stage.animate(
+    [{ transform: "scale(0)" }, { transform: "scale(1)" }],
+    { duration: 900, delay: Math.round(introDone * 0.45), easing: "cubic-bezier(.7,0,.2,1)", fill: "backwards" }
+  );
+}
+
+/* ---------- index view ---------- */
+const indexEl = document.getElementById("index");
+// filter: every category with its number of works, plus All
+const CATS = ["Product", "Web", "Identity", "Print"];
+indexEl.innerHTML = `<div class="index-col">
+<ul class="index-list">
+  <li class="index-row index-head small dim"><div class="index-dd">
+    <button type="button" aria-expanded="false" aria-haspopup="true"><span class="dd-label">All projects</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+    <ul>
+      <li><button type="button" data-cat="all" aria-pressed="true">All projects <span class="n">${projects.length}</span></button></li>
+      ${CATS.map(c => `<li><button type="button" data-cat="${c}" aria-pressed="false">${c} <span class="n">${projects.filter(p => (p.cats || []).includes(c)).length}</span></button></li>`).join("")}
+    </ul>
+  </div><span class="client">Client</span><span class="year">Year</span></li>
+  ${projects.map(p => {
+    const link = p.soon ? "" : p.external
+      ? `data-href="${p.external}" role="link" tabindex="0"`
+      : `data-open="${p.slug}" role="link" tabindex="0"`;
+    return `<li class="index-row${p.soon ? " soon" : ""}" data-slug="${p.slug}" data-cats="${(p.cats || []).join(" ")}" ${link}>
+      <span class="title">${esc(p.title)}</span>
+      <span class="client small">${esc(p.client || (p.soon ? "Coming soon" : ""))}</span>
+      <span class="year small">${p.year}</span>
+    </li>`;
+  }).join("")}
+</ul></div>
+<div class="index-preview" aria-hidden="true"></div>`;
+// hovering a row shows that work floating next to the cursor; it trails the mouse slightly
+const preview = indexEl.querySelector(".index-preview");
+let px = 0, py = 0, mx = 0, my = 0, pRaf = 0;
+function placePreview() {
+  px += (mx - px) * 0.2; py += (my - py) * 0.2;
+  const w = preview.offsetWidth, h = preview.offsetHeight, gap = 24;
+  // to the right of the cursor, or to the left near the right edge; vertically centred, kept on screen
+  const x = px + gap + w > innerWidth ? px - gap - w : px + gap;
+  const y = Math.max(8, Math.min(innerHeight - h - 8, py - h / 2));
+  preview.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  pRaf = Math.abs(mx - px) + Math.abs(my - py) > 0.5 ? requestAnimationFrame(placePreview) : 0;
+}
+indexEl.addEventListener("mousemove", e => {
+  mx = e.clientX; my = e.clientY;
+  if (!preview.classList.contains("on")) { px = mx; py = my; }
+  if (!pRaf) pRaf = requestAnimationFrame(placePreview);
+});
+indexEl.addEventListener("mouseover", e => {
+  const row = e.target.closest(".index-row[data-slug]");
+  if (!row || row.dataset.slug === preview.dataset.slug) return;
+  const p = projects.find(x => x.slug === row.dataset.slug);
+  preview.dataset.slug = p.slug;
+  preview.innerHTML = p.media.map(f => mediaEl(f, "")).join("");
+  px = mx = e.clientX; py = my = e.clientY;
+  preview.classList.add("on");
+  placePreview();
+});
+// its size is only known once the image is in: place it again then, so it never runs off screen
+preview.addEventListener("load", placePreview, true);
+preview.addEventListener("loadedmetadata", placePreview, true);
+indexEl.querySelector(".index-list").addEventListener("mouseleave", () => { preview.dataset.slug = ""; preview.classList.remove("on"); });
+const dd = indexEl.querySelector(".index-dd");
+const ddToggle = dd.querySelector(":scope > button");
+const setDd = open => { dd.classList.toggle("open", open); ddToggle.setAttribute("aria-expanded", String(open)); };
+ddToggle.addEventListener("click", () => setDd(!dd.classList.contains("open")));
+document.addEventListener("click", e => { if (!dd.contains(e.target)) setDd(false); });
+addEventListener("keydown", e => { if (e.key === "Escape" && dd.classList.contains("open")) { e.stopImmediatePropagation(); setDd(false); } }, true);
+dd.querySelector("ul").addEventListener("click", e => {
+  const b = e.target.closest("[data-cat]");
+  if (!b) return;
+  const cat = b.dataset.cat;
+  dd.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  dd.querySelector(".dd-label").textContent = cat === "all" ? "All projects" : cat;
+  setDd(false);
+  indexEl.querySelectorAll(".index-row[data-slug]").forEach(row => {
+    row.hidden = cat !== "all" && !row.dataset.cats.split(" ").includes(cat);
+  });
+});
+const indexOpen = () => document.body.classList.contains("is-index");
+function setView(view) {
+  const toIndex = view === "index";
+  if (toIndex === indexOpen()) return;
+  document.body.classList.toggle("is-index", toIndex);
+  preview.classList.remove("on"); preview.dataset.slug = "";
+  indexEl.setAttribute("aria-hidden", String(!toIndex));
+  document.querySelectorAll(".view-switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+  if (toIndex) {  // the index always opens on every project
+    dd.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.cat === "all")));
+    dd.querySelector(".dd-label").textContent = "All projects";
+    indexEl.querySelectorAll(".index-row[data-slug]").forEach(row => { row.hidden = false; });
+  }
+  if (toIndex) { const col = indexEl.querySelector(".index-col"); col.scrollTop = col.scrollHeight; animateText(indexEl.querySelector(".index-list")); }
+}
+document.querySelector(".view-switch").addEventListener("click", e => {
+  const b = e.target.closest("[data-view]");
+  if (b) setView(b.dataset.view);
+});
+addEventListener("keydown", e => {
+  const row = e.target.closest && e.target.closest(".index-row[role=link]");
+  if (row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); row.click(); }
+});
+
+/* detail view */
+const detail = document.getElementById("detail");
+const closeBtn = document.getElementById("detailClose");
+function openDetail(slug, push = true) {
+  const p = projects.find(x => x.slug === slug);
+  if (!p || p.soon || p.external) return;
+  detail.style.setProperty("--bg", p.bg);
+  detail.style.setProperty("--fg", p.fg || "#fff");
+  // the hero image(s) first, then everything else in order; "…1a/1b" files sit side by side, the rest run full width
+  const gallery = [...p.media, ...(ALL_MEDIA[p.slug] || p.gallery || []).filter(f => !p.media.includes(f))];
+  const pairOf = f => f.replace(/([0-9])([ab])(\.\w+)$/, (m, n, l, e) => n + (l === "a" ? "b" : "a") + e);
+  const isHalf = f => /[0-9][ab]\.\w+$/.test(f) && gallery.includes(pairOf(f));
+  const fig = f => `<figure class="${isHalf(f) ? "" : "full"}">${mediaEl(f, p.title)}</figure>`;
+  // a longer description: the two-sentence note, then the result (impact may hold a link, so it is not escaped)
+  const impact = (p.blocks || []).find(b => b[0] === "Impact");
+  const body = [...(p.note || []).map(esc), ...(impact ? [impact[1]] : [])];
+  detail.innerHTML = `
+  <div class="inner">
+    <section class="d-hero">
+      <div class="d-head">
+        <h1>${esc(p.title)}</h1>
+        <p class="lead dim">${esc(p.lead)}</p>
+      </div>
+      <p class="d-meta small">${esc(p.tag)} for ${esc(p.client)}<br><span class="dim">${p.year}</span></p>
+    </section>
+    <section class="d-gallery">
+      ${gallery.slice(0, p.media.length).map(fig).join("")}
+    </section>
+    ${body.length ? `<section class="d-desc"><p class="d-body">${body.join(" ")}</p></section>` : ""}
+    <section class="d-gallery">
+      ${gallery.slice(p.media.length).map(fig).join("")}
+    </section>
+  </div>`;
+  detail.classList.add("open");
+  // the description animates in once it scrolls into view
+  const desc = detail.querySelector(".d-body");
+  if (desc) {
+    splitWords(desc);
+    const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { animateText(desc); io.disconnect(); } }, { root: detail, threshold: .3 });
+    io.observe(desc);
+  }
+  animateText(detail.querySelector(".d-hero"), 250);
+  detail.setAttribute("aria-hidden", "false");
+  detail.scrollTop = 0;
+  document.body.style.overflow = "hidden";
+  if (push) history.pushState({ slug }, "", "#" + slug);
+  closeBtn.style.setProperty("--fg", p.fg || "#fff");
+  closeBtn.classList.add("open");
+  closeBtn.focus({ preventScroll: true });
+}
+function closeDetail(push = true) {
+  detail.classList.remove("open");
+  closeBtn.classList.remove("open");
+  detail.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+  if (push && location.hash) history.pushState({}, "", location.pathname + location.search);
+}
+document.addEventListener("click", e => {
+  const ext = e.target.closest("[data-href]");
+  if (ext) return window.open(ext.dataset.href, "_blank", "noopener");
+  const o = e.target.closest("[data-open]");
+  if (o) return openDetail(o.dataset.open);
+  if (e.target.closest("#detailClose")) closeDetail();
+});
+addEventListener("popstate", () => {
+  const slug = location.hash.slice(1);
+  projects.some(p => p.slug === slug) ? openDetail(slug, false) : closeDetail(false);
+});
+if (location.hash) openDetail(location.hash.slice(1), false);
+</script>
+</body>
+</html>
