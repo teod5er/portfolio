@@ -6,6 +6,8 @@
 <title>Teo Peter · Work</title>
 <meta name="description" content="Teo Peter is a graphic designer & engineer crafting digital products, brandings & visual assets. Zagreb, Croatia & Remote." />
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
+<!-- Umami (no cookies), the same site as before; page views for each view are sent by hand below -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="bf2e002d-deb0-4e71-8429-99686d4d4a86" data-domains="www.teopeter.work,teopeter.work" data-auto-track="false"></script>
 <style>
   @font-face { font-family: "TT Interphases Pro"; src: url("fonts/TTInterphasesPro-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
   @font-face { font-family: "TT Interphases Pro"; src: url("fonts/TTInterphasesPro-Black.ttf") format("truetype"); font-weight: 900; font-display: swap; }
@@ -273,6 +275,24 @@
 <button class="detail-close" id="detailClose" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
 
 <script>
+// ---------- analytics (Umami): it loads with defer, so calls made before it is ready wait in a queue ----------
+const umamiQueue = [];
+const withUmami = fn => window.umami ? fn(window.umami) : umamiQueue.push(fn);
+const flushUmami = () => { if (window.umami) umamiQueue.splice(0).forEach(fn => fn(window.umami)); };
+addEventListener("DOMContentLoaded", flushUmami);
+addEventListener("load", flushUmami);
+function track(name, params = {}) {
+  const data = Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ""));  // Umami drops empty values
+  withUmami(u => u.track(name, data));
+}
+// every view gets its own path, so Work, Index and each project show up separately
+let lastPath = "";
+function trackPageView(path) {
+  if (path === lastPath) return;
+  lastPath = path;
+  const title = document.title;
+  withUmami(u => u.track(props => ({ ...props, url: path, title })));
+}
 const IMG = "img/";
 const projects = [
   {
@@ -682,6 +702,7 @@ dd.querySelector("ul").addEventListener("click", e => {
   const cat = b.dataset.cat;
   dd.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   dd.querySelector(".dd-label").textContent = cat === "all" ? "All projects" : cat;
+  track("index_filter", { category: cat });
   setDd(false);
   indexEl.querySelectorAll(".index-row[data-slug]").forEach(row => {
     row.hidden = cat !== "all" && !row.dataset.cats.split(" ").includes(cat);
@@ -692,6 +713,7 @@ function setView(view) {
   const toIndex = view === "index";
   if (toIndex === indexOpen()) return;
   document.body.classList.toggle("is-index", toIndex);
+  trackPageView(toIndex ? "/index" : "/");
   preview.classList.remove("on"); preview.dataset.slug = "";
   indexEl.setAttribute("aria-hidden", String(!toIndex));
   document.querySelectorAll(".view-switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
@@ -718,6 +740,7 @@ function openDetail(slug, push = true) {
   const p = projects.find(x => x.slug === slug);
   if (!p || p.soon || p.external) return;
   detail.style.setProperty("--bg", p.bg);
+  trackPageView("/project/" + slug);
   detail.style.setProperty("--fg", p.fg || "#fff");
   // the hero image(s) first, then everything else in order; "…1a/1b" files sit side by side, the rest run full width
   const gallery = [...p.media, ...(ALL_MEDIA[p.slug] || p.gallery || []).filter(f => !p.media.includes(f))];
@@ -762,6 +785,7 @@ function openDetail(slug, push = true) {
   closeBtn.focus({ preventScroll: true });
 }
 function closeDetail(push = true) {
+  if (detail.classList.contains("open")) trackPageView(indexOpen() ? "/index" : "/");
   detail.classList.remove("open");
   closeBtn.classList.remove("open");
   detail.setAttribute("aria-hidden", "true");
@@ -769,8 +793,19 @@ function closeDetail(push = true) {
   if (push && location.hash) history.pushState({}, "", location.pathname + location.search);
 }
 document.addEventListener("click", e => {
+  // where the visitor goes from here: contact links, the CV, and works that live on other sites
+  const a = e.target.closest("a[href]");
+  if (a) {
+    const href = a.getAttribute("href"), where = a.closest(".outro") ? "about" : a.closest(".intro") ? "intro" : a.closest(".detail") ? "project" : "other";
+    if (href.startsWith("mailto:")) track("email_click", { click_location: where });
+    else if (href.includes("linkedin.com")) track("linkedin_click", { click_location: where });
+    else if (href.endsWith(".pdf")) track("cv_download", { click_location: where });
+    else if (/^https?:/.test(href)) track("outbound_click", { url: href, click_location: where });
+  }
   const ext = e.target.closest("[data-href]");
-  if (ext) return window.open(ext.dataset.href, "_blank", "noopener");
+  if (ext) { track("project_open", { project_name: ext.closest("[data-slug]")?.dataset.slug || ext.dataset.href, from: indexOpen() ? "index" : "work", external: "yes" }); return window.open(ext.dataset.href, "_blank", "noopener"); }
+  const o0 = e.target.closest("[data-open]");
+  if (o0) track("project_open", { project_name: o0.dataset.open, from: indexOpen() ? "index" : "work" });
   const o = e.target.closest("[data-open]");
   if (o) return openDetail(o.dataset.open);
   if (e.target.closest("#detailClose")) closeDetail();
@@ -780,6 +815,7 @@ addEventListener("popstate", () => {
   projects.some(p => p.slug === slug) ? openDetail(slug, false) : closeDetail(false);
 });
 if (location.hash) openDetail(location.hash.slice(1), false);
+if (!lastPath) trackPageView("/");  // landing on the page itself
 </script>
 </body>
 </html>
