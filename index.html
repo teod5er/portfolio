@@ -646,11 +646,15 @@ function render() {
   });
 }
 
-function tick() {
-  S += (target - S) * 0.14;
-  if (Math.abs(target - S) < 0.3) S = target;
+// the carousel glides after the wheel: a soft ease that runs at the same speed on 60 Hz and 120 Hz screens
+let lastT = 0;
+function tick(t) {
+  const dt = Math.min(64, lastT ? t - lastT : 16.7);
+  lastT = t;
+  S += (target - S) * (1 - Math.pow(1 - 0.085, dt / 16.7));
+  if (Math.abs(target - S) < 0.15) S = target;
   render();
-  raf = S === target ? 0 : requestAnimationFrame(tick);
+  if (S === target) { raf = 0; lastT = 0; } else raf = requestAnimationFrame(tick);
 }
 function go(to) {
   target = Math.max(0, Math.min(maxS, to));
