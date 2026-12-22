@@ -539,6 +539,8 @@ function hideText(root) {
 const desktop = matchMedia("(min-width: 761px)");
 const items = [...stage.querySelectorAll(".item")];
 const isOutro = items.map(el => el.classList.contains("outro")); // the About panel never shrinks
+// About's words are split (and so hidden) from the start, so it is never seen before its animation
+items.forEach((el, i) => { if (isOutro[i]) splitWords(el); });
 const scroller = document.getElementById("scroller");
 const MIN_SCALE = 0.25;
 let W, H, vert, along, across, introL, full = [], maxS = 0;
