@@ -6,6 +6,7 @@
 <title>Teo Peter · Work</title>
 <meta name="description" content="Teo Peter is a graphic designer & engineer crafting digital products, brandings & visual assets. Zagreb, Croatia & Remote." />
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
+<script>try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
 <!-- Umami (no cookies), the same site as before; page views for each view are sent by hand below -->
 <script defer src="https://cloud.umami.is/script.js" data-website-id="bf2e002d-deb0-4e71-8429-99686d4d4a86" data-domains="www.teopeter.work,teopeter.work" data-auto-track="false"></script>
 <style>
@@ -27,7 +28,11 @@
   /* no visible scrollbars anywhere; scrolling still works */
   * { scrollbar-width: none; }
   *::-webkit-scrollbar { display: none; }
+  /* dark mode: only the page's own two colours swap; the works keep theirs */
+  html[data-theme="dark"] { --ink: #ece8e3; --paper: #151413; color-scheme: dark; }
   html, body { height: 100%; background: var(--paper); color: var(--ink); }
+  /* switching theme: the page surfaces ease across (text inherits the easing colour) */
+  html.theme-anim body, html.theme-anim .index, html.theme-anim .outro, html.theme-anim .index-dd ul { transition: background-color .6s var(--ease-out), color .6s var(--ease-out); }
   body {
     font-family: "TT Interphases Pro", "Helvetica Neue", Arial, sans-serif;
     font-size: var(--fs);
@@ -69,7 +74,7 @@
     padding: var(--pad);
     display: flex; flex-direction: column;
     pointer-events: auto;
-    will-change: transform;
+    will-change: transform; transform-origin: 0 0;
   }
   .card { color: var(--fg, #fff); background: var(--bg); overflow: hidden; }
   .card .meta { position: relative; z-index: 1; white-space: nowrap; }
@@ -78,6 +83,16 @@
   .title { font-weight: 900; }   /* titles: Black */
   .card .meta .title { font-size: .72em; }  /* card titles: the same size as the index titles */
   .xl { display: block; font-size: var(--fs-xl); line-height: .92; letter-spacing: -0.035em; margin-bottom: .15em; }
+  /* the card is scaled as a whole; its text is scaled back (--ik = 1 / scale) so it keeps its size and its margin */
+  .card .meta {
+    transform: translate(calc(var(--pad) * (var(--ik, 1) - 1)), calc(var(--pad) * (var(--ik, 1) - 1))) scale(var(--ik, 1));
+    transform-origin: 0 0;
+  }
+  .card .meta-foot {
+    transform: translate(calc(var(--pad) * (var(--ik, 1) - 1)), calc(var(--pad) * (1 - var(--ik, 1)))) scale(var(--ik, 1));
+    transform-origin: 0 100%;
+  }
+  .card .media { transform: scale(var(--mk, 1)); transform-origin: 50% 50%; }
   /* scrolling back: the words drop out of their masks first, then the text is hidden */
   .card .meta { transition: visibility 0s linear var(--out, .28s); }
   .card.show-title .meta { transition: none; }
@@ -109,6 +124,22 @@
     display: flex; gap: .8em; color: #fff; mix-blend-mode: difference;  /* readable on every card */
   }
   .view-switch button[aria-pressed="false"] { color: color-mix(in srgb, currentColor var(--grey), transparent); }
+  /* the dark mode switch: a tiny pill with a dot that slides across */
+  .view-switch { align-items: center; }
+  .theme-toggle { display: inline-flex; align-items: center; padding: .3em 0 .3em .2em; }
+  .theme-toggle .track {
+    position: relative; width: 1.6em; height: .9em; border-radius: 1em;
+    background: color-mix(in srgb, currentColor 16%, transparent);  /* light grey pill, no outline */
+    transition: background-color .5s var(--ease-out);
+  }
+  .theme-toggle .knob {
+    position: absolute; top: 50%; left: .12em; width: .66em; height: .66em; border-radius: 50%;
+    background: currentColor; transform: translateY(-50%);
+    transition: transform .5s var(--ease-out);
+  }
+  .theme-toggle[aria-checked="true"] .track { background: color-mix(in srgb, currentColor 24%, transparent); }
+  .theme-toggle[aria-checked="true"] .knob { transform: translate(.7em, -50%); }
+  .theme-toggle:hover .track { background: color-mix(in srgb, currentColor 24%, transparent); }
 
   /* ---------- index: every work as one row, edge to edge; the hovered work floats by the cursor ---------- */
   .index {
@@ -201,13 +232,13 @@
      display size, then one row at the bottom: details under the intro column, the description
      where the works begin. Below it every image runs edge to edge with no gaps, the hero image first */
   .d-hero {
-    min-height: 70vh; min-height: 70svh; padding: var(--pad);
+    min-height: 100vh; min-height: 100svh; padding: var(--pad);  /* the hero fills the first screen */
     display: grid; grid-template-columns: calc(max(380px, 54vw) - var(--pad)) 1fr; grid-template-rows: 1fr auto; row-gap: 3em;
   }
   .d-head { grid-column: 1 / -1; padding-right: calc(var(--fs-s) * 4); }
   .d-head h1 { font-weight: 900; font-size: var(--fs-xl); line-height: .92; letter-spacing: -0.035em; max-width: 12em; }  /* the project name, large */
   .d-head .lead { font-weight: 900; margin-top: .8em; max-width: 15em; }  /* same measure as the intro */
-  .d-meta { align-self: end; }
+  .d-meta { align-self: end; grid-column: 1; }  /* client, category and year: bottom-left */
   /* description: its own band under the hero image, starting where the works start on the landing page */
   /* description: under the hero image, in the same type as the statement above, from the left edge */
   .d-desc { padding: calc(var(--pad) * 3) var(--pad); }
@@ -230,14 +261,15 @@
        growing as they near the top; the page scrolls natively over an invisible spacer */
     /* the hero text starts on the same line as the switch, and stops short of it */
     .intro { width: 100%; height: 58svh; }
-    .intro p:first-child::before { content: ""; float: right; width: calc(var(--fs-s) * 6.5 + var(--pad)); height: 1em; }  /* only the first line steps aside for the switch */
+    .intro p { max-width: 80%; text-wrap: balance; }  /* hero text: balanced lines, at most 80% of the width */
+    .intro p:first-child::before { content: ""; float: right; width: calc(var(--fs-s) * 8.5 + var(--pad)); height: 1em; }  /* only the first line steps aside for the switch */
     .scroller { display: block; position: relative; }
     .scroller i { position: absolute; left: 0; height: 1px; width: 1px; scroll-snap-align: start; }
     html { scroll-snap-type: y mandatory; }
     .card .meta { white-space: normal; }
     .card .meta:not(.meta-foot) { font-size: 18px; line-height: 1.15; }
     .card .meta .title { font-size: 1em; }  /* card titles a step under the hero text */
-    .card .meta:not(.meta-foot)::before { content: ""; float: right; width: calc(var(--fs-s) * 6.5); height: 1em; }  /* only the first line steps aside for the switch */
+    .card .meta:not(.meta-foot)::before { content: ""; float: right; width: calc(var(--fs-s) * 8.5); height: 1em; }  /* only the first line steps aside for the switch */
     /* about: from the top, no forced height */
     .outro { padding-top: calc(var(--pad) * 3); padding-bottom: calc(var(--pad) * 4); }
     .about-meta { grid-template-columns: 1fr; gap: 1.2em; }
@@ -248,7 +280,7 @@
     .index-preview { display: none; }
 
     /* project page: name, statement, description, details, then the images one per row */
-    .d-hero { grid-template-columns: 1fr; min-height: 0; row-gap: 1.5em; padding-bottom: calc(var(--pad) * 3); }
+    .d-hero { grid-template-columns: 1fr; row-gap: 1.5em; }
     .d-desc { padding: calc(var(--pad) * 2) var(--pad); }
     .d-body { max-width: none; }
     .d-gallery { grid-template-columns: 1fr; }
@@ -286,6 +318,7 @@
 <nav class="view-switch small" aria-label="View">
   <button type="button" data-view="work" aria-pressed="true">Work</button>
   <button type="button" data-view="index" aria-pressed="false">Index</button>
+  <button type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark mode"><span class="track"><span class="knob"></span></span></button>
 </nav>
 
 <section class="index" id="index" aria-label="Index of work" aria-hidden="true"></section>
@@ -635,18 +668,26 @@ function render() {
   let x = introL - S;
   items.forEach((el, i) => {
     const k = isOutro[i] ? 1 : scaleAt(x);
-    const len = full[i] * k, cross = (vert && isOutro[i] ? W : across * k);
-    const w = vert ? cross : len, h = vert ? len : cross;
+    const len = full[i] * k;
     // works past the far edge or fully scrolled away are not touched at all: no resizing, no layout
     const away = x + off >= along || x + off + len <= 0;
     if (away !== (el._away === true)) { el._away = away; el.style.visibility = away ? "hidden" : ""; }
     if (away) { x += len; return; }
-    // only write what changed (to a tenth of a pixel)
-    const ws = w.toFixed(1) + "px", hs = h.toFixed(1) + "px";
-    const ts = vert ? `translate3d(0, ${(x + off).toFixed(1)}px, 0)` : `translate3d(${(x + off).toFixed(1)}px, ${(H - h).toFixed(1)}px, 0)`;
+    // every work keeps its full size and is only scaled: the graphics card scales the finished picture,
+    // so nothing is laid out or redrawn while it moves (the text inside is scaled back to its own size)
+    const fw = vert ? W : full[i], fh = vert ? full[i] : H;
+    const ws = fw.toFixed(1) + "px", hs = fh.toFixed(1) + "px";
     if (el._w !== ws) el.style.width = el._w = ws;
     if (el._h !== hs) el.style.height = el._h = hs;
-    if (el._t !== ts) el.style.transform = el._t = ts;
+    const ts = vert
+      ? `translate3d(0, ${(x + off).toFixed(2)}px, 0) scale(${k.toFixed(4)})`
+      : `translate3d(${(x + off).toFixed(2)}px, ${(H - H * k).toFixed(2)}px, 0) scale(${k.toFixed(4)})`;
+    if (el._t !== ts) {
+      el.style.transform = el._t = ts;
+      el.style.setProperty("--ik", (1 / k).toFixed(4));
+      // the work inside grows on top of the card: from 70% of its place when the card is smallest to 100% at full size
+      el.style.setProperty("--mk", (0.7 + 0.3 * Math.min(1, (k - MIN_SCALE) / (1 - MIN_SCALE))).toFixed(4));
+    }
     const show = k >= (vert ? 0.92 : 0.5); // title appears once the work is half size (on mobile: nearly full)
     if (show !== el.classList.contains("show-title")) {
       el.classList.toggle("show-title", show);
@@ -709,6 +750,19 @@ addEventListener("keydown", e => {
 addEventListener("resize", measure);
 desktop.addEventListener("change", measure);
 measure();
+// once the page has loaded, fetch and decode the card images one by one in quiet moments,
+// so none of them is decoded in the middle of a scroll
+addEventListener("load", () => {
+  const imgs = [...stage.querySelectorAll("img[loading=lazy]")];
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 200));
+  const next = () => {
+    const img = imgs.shift();
+    if (!img) return;
+    img.loading = "eager";
+    (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => idle(next));
+  };
+  idle(next);
+});
 // card videos play only while they are on screen
 const vio = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()));
 stage.querySelectorAll("video").forEach(v => vio.observe(v));
@@ -826,6 +880,19 @@ function setView(view) {
     list.classList.add("lines");
   }
 }
+// dark mode: remembered between visits
+const themeBtn = document.querySelector(".theme-toggle");
+themeBtn.setAttribute("aria-checked", String(document.documentElement.dataset.theme === "dark"));
+themeBtn.addEventListener("click", () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  const root = document.documentElement;
+  root.classList.add("theme-anim");
+  dark ? root.dataset.theme = "dark" : delete root.dataset.theme;
+  themeBtn.setAttribute("aria-checked", String(dark));
+  try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch (e) {}
+  track("theme_toggle", { theme: dark ? "dark" : "light" });
+  clearTimeout(themeBtn._t); themeBtn._t = setTimeout(() => root.classList.remove("theme-anim"), 700);
+});
 document.querySelector(".view-switch").addEventListener("click", e => {
   const b = e.target.closest("[data-view]");
   if (b) setView(b.dataset.view);
