@@ -562,11 +562,8 @@ const state = {
 let hasAnimatedIntro = false;
 
 const app = document.querySelector("#app");
-const navigationStack = document.querySelector(".navigation-stack");
-const bottomSwitch = document.querySelector(".bottom-switch");
-const switchButtons = [...document.querySelectorAll(".switch-button")];
-const categoryButtons = [...document.querySelectorAll(".category-bar button")];
-const categoryBar = document.querySelector(".category-bar");
+const navLinks = [...document.querySelectorAll(".site-nav [data-nav]")];
+const workCategories = ["All", "Web", "App", "Publishing"];
 
 function projectHref(slug) {
   return `project.html?slug=${encodeURIComponent(slug)}`;
@@ -583,127 +580,69 @@ function setProfileLinks() {
   if (threads) threads.href = portfolio.links.threads;
 }
 
-function createNavIndicator(container) {
-  if (!container) return;
-  const indicator = document.createElement("span");
-  indicator.className = "nav-indicator";
-  indicator.setAttribute("aria-hidden", "true");
-  container.prepend(indicator);
-}
-
-function moveNavIndicator(container, activeButton) {
-  const indicator = container?.querySelector(".nav-indicator");
-  if (!indicator) return;
-
-  const isVisible = Boolean(activeButton);
-  indicator.classList.toggle("is-visible", isVisible);
-  if (!isVisible) return;
-
-  indicator.style.width = `${activeButton.offsetWidth}px`;
-  indicator.style.height = `${activeButton.offsetHeight}px`;
-  indicator.style.transform = `translate(${activeButton.offsetLeft}px, ${activeButton.offsetTop}px)`;
-
-  // Place the indicator instantly on first render, then let later changes slide.
-  if (!indicator.classList.contains("is-ready")) {
-    requestAnimationFrame(() => indicator.classList.add("is-ready"));
-  }
-}
-
-function updateNavIndicators() {
-  moveNavIndicator(bottomSwitch, switchButtons.find((button) => button.classList.contains("is-active")));
-  moveNavIndicator(categoryBar, categoryButtons.find((button) => button.classList.contains("is-active")));
-  if (sectionNav && !sectionNav.classList.contains("is-hidden")) {
-    moveNavIndicator(sectionNav, sectionNav.querySelector(".is-active"));
-  }
+// Zaglavlje: aktivna je stavka trenutnog dijela stranice. Projekt pripada Work, bilješka Notes,
+// a About je donji dio naslovnice (logo vodi na sam vrh naslovnice).
+function currentNavKey() {
+  if (state.view === "projects" || state.view === "project") return "work";
+  if (state.view === "blog") return "notes";
+  if (state.view === "cv" && window.location.hash === "#about") return "about";
+  return "";
 }
 
 function updateSwitch() {
-  const isProjectDetail = state.view === "project";
-  const activeView =
-    isProjectDetail ? "projects" : state.view === "ai-playground" ? "cv" : state.view;
-
-  switchButtons.forEach((button) => {
-    const isProjectsButton = button.dataset.view === "projects";
-    const isSelected = isProjectDetail ? isProjectsButton : button.dataset.view === activeView;
-    if (isSelected) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
-    button.classList.toggle("is-active", isSelected);
+  const active = currentNavKey();
+  navLinks.forEach((link) => {
+    const isActive = link.dataset.nav === active;
+    link.classList.toggle("is-active", isActive);
+    if (isActive) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   });
-
-  categoryButtons.forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.category === state.category);
-  });
-
-  // Na stranici projekta glavnu navigaciju zamjenjuje traka sa sekcijama
-  if (bottomSwitch) {
-    bottomSwitch.classList.toggle("is-hidden", isProjectDetail);
-  }
-
-  if (sectionNav) {
-    sectionNav.classList.toggle("is-hidden", !isProjectDetail);
-    if (isProjectDetail) setActiveSection(projectSections[0].id);
-  }
-
-  if (navigationStack) {
-    navigationStack.classList.add("is-loaded");
-  }
-
-  if (categoryBar) {
-    const filtersHidden = state.view !== "projects";
-    categoryBar.classList.toggle("is-visible", !filtersHidden);
-    categoryBar.inert = filtersHidden;
-    categoryBar.setAttribute("aria-hidden", String(filtersHidden));
-  }
-
-  updateNavIndicators();
-  updateNavOverBento();
 }
 
-// Na naslovnici je navigacija skrivena dok je bento u prozoru (bento ima svoje linkove)
-function updateNavOverBento() {
-  const bento = state.view === "cv" ? app.querySelector(".bento") : null;
-  const isOver = Boolean(bento) && bento.getBoundingClientRect().bottom > window.innerHeight * 0.6;
-  navigationStack?.classList.toggle("is-over-bento", isOver);
-  if (navigationStack) navigationStack.inert = isOver;
+// Klik na stavku koja je već otvorena vraća na vrh (i resetira filtere na Work)
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const link = event.target.closest(".site-header a[href^='index.html#']");
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  const onIndex = !window.location.pathname.endsWith("project.html");
+  const targetHash = link.getAttribute("href").replace("index.html", "");
+  if (!onIndex || targetHash !== window.location.hash || activeOverlay) return;
+  event.preventDefault();
+  if (targetHash === "#projects" && state.category !== "All") {
+    state.category = "All";
+    renderProjects();
+  }
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (targetHash === "#about") scrollToAbout();
+  else window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+});
+
+function scrollToAbout() {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById("about-more")?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
-window.addEventListener("scroll", updateNavOverBento, { passive: true });
-window.addEventListener("resize", updateNavOverBento);
+function scrollToSection(id) {
+  const target = document.getElementById(id);
+  if (!target) return;
 
-function createSectionNav() {
-  if (!navigationStack) return null;
-  const nav = document.createElement("nav");
-  nav.className = "category-bar section-nav is-hidden";
-  nav.setAttribute("aria-label", "Sekcije projekta");
-  nav.innerHTML = projectSections
-    .map(
-      (section) =>
-        `<button type="button" data-section="${section.id}">${section.label}</button>`
-    )
-    .join("");
-  navigationStack.append(nav);
-  createNavIndicator(nav);
+  // Dok traje animirani scroll, kartica ostaje na kliknutoj sekciji
+  lockedSection = id;
+  clearTimeout(sectionLockTimer);
+  sectionLockTimer = setTimeout(releaseSectionLock, 1200);
+  setActiveSection(id);
 
-  nav.addEventListener("click", (event) => {
-    if (!(event.target instanceof Element)) return;
-    const button = event.target.closest("[data-section]");
-    const target = button && document.getElementById(button.dataset.section);
-    if (!target) return;
-
-    // Dok traje animirani scroll, indikator ostaje na kliknutoj sekciji
-    lockedSection = button.dataset.section;
-    clearTimeout(sectionLockTimer);
-    sectionLockTimer = setTimeout(releaseSectionLock, 1200);
-    setActiveSection(lockedSection);
-
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-  });
-
-  return nav;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
-const sectionNav = createSectionNav();
+// Oznake sekcija u ljepljivoj kartici projekta vode do pripadnih slika
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const label = event.target.closest(".project-panel [data-section]");
+  if (label) scrollToSection(label.dataset.section);
+});
+
 let lockedSection = null;
 let sectionLockTimer = 0;
 
@@ -713,15 +652,9 @@ function releaseSectionLock() {
 }
 
 function setActiveSection(id) {
-  if (!sectionNav) return;
-  const buttons = [...sectionNav.querySelectorAll("[data-section]")];
-  buttons.forEach((button) => {
-    const isActive = button.dataset.section === id;
-    button.classList.toggle("is-active", isActive);
-    if (isActive) button.setAttribute("aria-current", "true");
-    else button.removeAttribute("aria-current");
+  document.querySelectorAll(".panel-section").forEach((item) => {
+    item.classList.toggle("is-active", item.dataset.panel === id);
   });
-  moveNavIndicator(sectionNav, buttons.find((button) => button.classList.contains("is-active")));
 }
 
 // Aktivna je zadnja sekcija čiji je vrh prešao gornju trećinu ekrana
@@ -836,26 +769,9 @@ function initCopyButtons() {
   });
 }
 
-function initBlogPostModalHandlers() {
+// Klik na pozadinu otvorenog dijaloga (Quick project) zatvara ga
+function initDialogBackdropClose() {
   app.addEventListener("click", (event) => {
-    const blogPostLink = event.target.closest("[data-blog-post]");
-    if (blogPostLink) {
-      event.preventDefault();
-      const project = works.find((work) => work.slug === blogPostLink.dataset.blogPost);
-      const dialog = document.querySelector("#blog-post-modal");
-      if (project && dialog) {
-        dialog.innerHTML = renderBlogPostModal(project);
-        dialog.showModal();
-      }
-      return;
-    }
-
-    const closeButton = event.target.closest("[data-close-project-info]");
-    if (closeButton) {
-      closeButton.closest("dialog")?.close();
-      return;
-    }
-
     if (event.target instanceof HTMLDialogElement && event.target.open) {
       event.target.close();
     }
@@ -1016,53 +932,6 @@ function startHeroTyping(title, chars, startDelay) {
   typeTitle().then((finished) => finished && cycleWord());
 }
 
-function renderBlogPostModal(project) {
-  const gallery = project.images?.length
-    ? `
-      <div class="project-info-gallery" aria-label="${project.title} project images">
-        ${project.images
-          .map((src, index) =>
-            src.endsWith(".mp4")
-              ? `<video src="${src}" muted autoplay loop playsinline preload="metadata" aria-label="${project.title} video ${index + 1}"></video>`
-              : `<img src="${src}" alt="${project.title} project image ${index + 1}" loading="lazy" />`
-          )
-          .join("")}
-      </div>
-    `
-    : "";
-
-  return `
-    <div class="project-info-toolbar">
-      <button class="project-info-close" type="button" aria-label="Close note" data-close-project-info>×</button>
-    </div>
-    <div class="project-info-content">
-      <header class="project-info-header">
-        <p class="eyebrow">Note · ${project.category} · ${project.year}</p>
-        <h2 id="blog-post-title">${project.title}</h2>
-        <div class="project-info-overview blog-post-copy">
-          ${(project.note || [project.description || "No post text has been added."])
-            .map((paragraph) => `<p>${paragraph}</p>`)
-            .join("")}
-        </div>
-      </header>
-      ${gallery}
-      <div class="project-info-grid">
-        <section>
-          <h3>Client</h3>
-          <p>${project.client || "Not specified"}</p>
-        </section>
-        <section>
-          <h3>Services</h3>
-          <p>${project.services?.join(", ") || "Not specified"}</p>
-        </section>
-      </div>
-      <a class="blog-modal-project-link" href="${projectHref(project.slug)}">
-        View full project <span aria-hidden="true">→</span>
-      </a>
-    </div>
-  `;
-}
-
 function renderCv() {
   removeProjectDescription();
   state.view = "cv";
@@ -1106,6 +975,9 @@ function renderCv() {
       ${renderQuickProjectModal()}
 
       <div class="rest-of-content content-reveal" id="about-more">
+        <header class="page-header">
+          <h2 class="page-title">About</h2>
+        </header>
         <section class="cv-section" aria-labelledby="skills-title">
           <h2 id="skills-title">Skills and tools</h2>
           <div class="skill-columns">
@@ -1775,7 +1647,7 @@ function renderProjects() {
   state.view = "projects";
   document.title = "Teo Peter · Work";
 
-  if (!state.category || !["All", "Web", "App", "Publishing"].includes(state.category)) {
+  if (!workCategories.includes(state.category)) {
     state.category = "All";
   }
 
@@ -1786,6 +1658,17 @@ function renderProjects() {
 
   app.innerHTML = `
     <section class="view" aria-labelledby="projects-title">
+      <header class="page-header">
+        <h1 class="page-title" id="projects-title">Work</h1>
+        <div class="work-filters" role="group" aria-label="Kategorije radova">
+          ${workCategories
+            .map(
+              (category) =>
+                `<button type="button" data-category="${category}"${category === state.category ? ' class="is-active" aria-pressed="true"' : ' aria-pressed="false"'}>${category}</button>`
+            )
+            .join("")}
+        </div>
+      </header>
       <div class="works-grid works-grid--two">
         ${renderWorkCards(filtered)}
       </div>
@@ -1802,12 +1685,10 @@ function renderBlog() {
 
   app.innerHTML = `
     <section class="view blog-view fade-in-section" aria-labelledby="blog-title">
-      <header class="blog-header">
-        <h1 id="blog-title">Notes</h1>
+      <header class="page-header">
+        <h1 class="page-title" id="blog-title">Notes</h1>
       </header>
-      <div class="blog-list">
-        <div class="notes-list" aria-live="polite"></div>
-      </div>
+      <div class="works-grid works-grid--two notes-list" aria-live="polite"></div>
     </section>
   `;
 
@@ -1837,21 +1718,25 @@ async function renderNotes() {
   const list = app.querySelector(".notes-list");
   if (state.view !== "blog" || !list) return;
 
+  // Bilješka je kartica kao rad: naslovna slika iz teksta, naslov, datum i podnaslov
   list.innerHTML = notes
-    .map(
-      (note) => `
-        <article class="note">
-          <a class="note-summary" href="index.html?note=${encodeURIComponent(noteId(note))}#blog" data-note="${noteId(note)}">
-            <span class="note-heading">
-              <span class="blog-card-meta">${formatNoteDate(note.date)}</span>
+    .map((note) => {
+      const cover = note.html.match(/<img[^>]+src="([^"]+)"/)?.[1];
+      return `
+        <a class="work-card note-card" href="index.html?note=${encodeURIComponent(noteId(note))}#blog" data-note="${noteId(note)}">
+          <div class="work-thumbs">
+            ${cover ? `<img class="thumb" src="${cover}" alt="" loading="lazy">` : ""}
+          </div>
+          <div class="work-card-copy">
+            <div class="work-title-row">
               <h2>${note.title}</h2>
-              ${note.subtitle ? `<span class="note-subtitle">${note.subtitle}</span>` : ""}
-            </span>
-            <span class="note-toggle icon-button" aria-hidden="true">${PLUS_ICON}</span>
-          </a>
-        </article>
-      `
-    )
+              <span class="project-year">${formatNoteDate(note.date)}</span>
+            </div>
+            <p class="services-line">${note.subtitle || `${noteReadingTime(note.html)} min read`}</p>
+          </div>
+        </a>
+      `;
+    })
     .join("");
 }
 
@@ -1867,7 +1752,6 @@ function renderProject(slug) {
 
   app.innerHTML = projectMarkup(project);
 
-  updateProjectStories();
   animateProjectTitle(document.querySelector("#project-title"));
 }
 
@@ -1901,82 +1785,96 @@ function projectMarkup(project) {
   let nextImageIndex = 1;
   const galleryGroups = galleryLayout
     .map((groupSize) => {
-    const startIndex = nextImageIndex;
-    const group = img.slice(startIndex, startIndex + groupSize);
-    nextImageIndex += groupSize;
+      const startIndex = nextImageIndex;
+      const group = img.slice(startIndex, startIndex + groupSize);
+      nextImageIndex += groupSize;
 
-    const media = group
-      .map((src, index) =>
-        renderMedia(
-          src,
-          groupSize === 1 ? "gallery-main" : "",
-          `${project.title} detail ${startIndex + index}`
+      const media = group
+        .map((src, index) =>
+          renderMedia(
+            src,
+            groupSize === 1 ? "gallery-main" : "",
+            `${project.title} detail ${startIndex + index}`
+          )
         )
-      )
-      .join("");
+        .join("");
 
       if (!media) return "";
       return groupSize === 1 ? media : `<div class="gallery-row">${media}</div>`;
     })
     .filter(Boolean);
 
-  // Tekstualne sekcije: prva ide odmah ispod hero slike, druga prije zadnje grupe galerije
-  const [firstStory, secondStory] = project.note || [];
-  if (secondStory && galleryGroups.length > 1) {
-    galleryGroups.splice(galleryGroups.length - 1, 0, renderProjectStory(secondStory));
-  }
+  // Slike se dijele po sekcijama: hero ide uz Overview, prva grupa uz Challenge,
+  // zadnja uz Result, a sve između uz Deliverable
+  const mediaBySection = {
+    overview: [renderMedia(img[0], "gallery-main", `${project.title} hero`)],
+    challenge: galleryGroups.slice(0, 1),
+    deliverable: galleryGroups.slice(1, Math.max(1, galleryGroups.length - 1)),
+    result: galleryGroups.length > 2 ? galleryGroups.slice(-1) : [],
+  };
 
+  const [firstStory, secondStory] = project.note || [];
   const challenge = project.challenge || defaultProjectSections.challenge;
   const result = project.result || defaultProjectSections.result;
-  const testimonials = project.testimonials;
+
+  // Tekst sekcije: na desktopu u ljepljivoj kartici lijevo, na mobitelu iznad slika sekcije
+  const sectionText = {
+    overview: `
+      ${firstStory ? `<p>${firstStory}</p>` : ""}
+      <dl class="panel-meta" aria-label="Project details">
+        <div><dt>Client</dt><dd>${project.client}</dd></div>
+        <div><dt>Year</dt><dd>${project.year}</dd></div>
+        <div><dt>Services</dt><dd>${project.services.join(", ")}</dd></div>
+      </dl>
+    `,
+    challenge: renderPanelItems(challenge),
+    deliverable: secondStory
+      ? `<p>${secondStory}</p>`
+      : `<p>${project.services.join(", ")}</p>`,
+    result: renderPanelItems(result),
+  };
 
   return `
-    <article class="view project-view fade-in-section" aria-labelledby="project-title">
-      <section class="project-hero project-section" id="overview">
-        <p class="project-section-title content-reveal">Overview</p>
-        <header class="project-heading">
+    <article class="view project-view project-split fade-in-section" aria-labelledby="project-title">
+      <div class="project-split-body">
+      <aside class="project-panel">
+        <header class="project-panel-head">
           <h1 id="project-title">${project.title}</h1>
           ${project.description ? `<p class="project-lede content-reveal">${project.description}</p>` : ""}
         </header>
+        <ol class="panel-sections content-reveal">
+          ${projectSections
+            .map(
+              (section, index) => `
+                <li class="panel-section${index === 0 ? " is-active" : ""}" data-panel="${section.id}">
+                  <button class="panel-label" type="button" data-section="${section.id}">
+                    <span class="panel-mark panel-mark--${index}" aria-hidden="true"></span>${section.label}
+                  </button>
+                  <div class="panel-body"><div class="panel-body-inner">${sectionText[section.id]}</div></div>
+                </li>
+              `
+            )
+            .join("")}
+        </ol>
+      </aside>
 
-        <dl class="project-meta-row content-reveal" aria-label="Project details">
-          <div>
-            <dt>Client</dt>
-            <dd>${project.client}</dd>
-          </div>
-          <div>
-            <dt>Year</dt>
-            <dd>${project.year}</dd>
-          </div>
-          <div>
-            <dt>Services</dt>
-            <dd>${project.services.join(", ")}</dd>
-          </div>
-        </dl>
-
-        <div class="project-gallery content-reveal">
-          ${renderMedia(img[0], "gallery-main", `${project.title} hero 1`)}
-          ${firstStory ? renderProjectStory(firstStory) : ""}
-        </div>
-      </section>
-
-      <section class="project-section content-reveal" id="challenge" aria-labelledby="challenge-title">
-        <h2 class="project-section-title" id="challenge-title">Challenge</h2>
-        ${renderProjectColumns(challenge)}
-      </section>
-
-      <section class="project-section content-reveal" id="deliverable" aria-labelledby="deliverable-title">
-        <h2 class="project-section-title" id="deliverable-title">Deliverable</h2>
-        <div class="project-gallery">
-          ${galleryGroups.join("")}
-        </div>
-      </section>
-
-      <section class="project-section content-reveal" id="result" aria-labelledby="result-title">
-        <h2 class="project-section-title" id="result-title">Result</h2>
-        ${renderProjectColumns(result)}
-        ${renderTestimonials(testimonials)}
-      </section>
+      <div class="project-stream content-reveal">
+        ${projectSections
+          .map(
+            (section, index) => `
+              <section class="project-section" id="${section.id}" aria-label="${section.label}">
+                <div class="stream-text">
+                  <p class="panel-label"><span class="panel-mark panel-mark--${index}" aria-hidden="true"></span>${section.label}</p>
+                  ${sectionText[section.id]}
+                </div>
+                ${mediaBySection[section.id].join("")}
+                ${section.id === "result" ? renderTestimonials(project.testimonials) : ""}
+              </section>
+            `
+          )
+          .join("")}
+      </div>
+      </div>
 
       <section class="project-more content-reveal" aria-labelledby="project-more-title">
         <h2 id="project-more-title">See more</h2>
@@ -1986,6 +1884,13 @@ function projectMarkup(project) {
       </section>
     </article>
   `;
+}
+
+// Stavke Challenge/Result u kartici: podnaslov kao oznaka, ispod tekst
+function renderPanelItems(items) {
+  return items
+    .map((item) => `<h3>${item.title}</h3><p>${item.text}</p>`)
+    .join("");
 }
 
 // ───────── Overlay: projekt nad listom radova, bilješka nad Notes ─────────
@@ -2018,9 +1923,7 @@ function createOverlayElement() {
 
   const scroller = overlay.querySelector(".project-overlay-scroll");
   scroller.addEventListener("scroll", () => {
-    updateNavOnScroll(scroller.scrollTop);
-    updateProjectStories();
-    updateActiveSection();
+      updateActiveSection();
   }, { passive: true });
   scroller.addEventListener("scrollend", () => {
     releaseSectionLock();
@@ -2084,7 +1987,6 @@ function openOverlay(content, { source = null, push = true } = {}) {
     expand.hidden = !content.externalUrl;
     if (content.externalUrl) expand.href = content.externalUrl;
     scroller.scrollTop = 0;
-    resetNavOnScroll(0);
     state.view = content.view;
     document.title = content.title;
     updateSwitch();
@@ -2122,7 +2024,6 @@ function closeOverlay() {
   overlay.classList.add("is-closing");
   state.view = current.returnView;
   document.title = current.returnTitle;
-  resetNavOnScroll(window.scrollY);
   updateSwitch();
   trackPageView();
 
@@ -2158,8 +2059,7 @@ function openProjectOverlay(slug, options = {}) {
       url: projectHref(slug),
       historyState: { projectOverlay: slug },
       afterFill: (body) => {
-        updateProjectStories();
-        animateProjectTitle(body.querySelector("#project-title"));
+              animateProjectTitle(body.querySelector("#project-title"));
       },
     },
     options
@@ -2218,24 +2118,28 @@ function noteReadingTime(html) {
 
 function noteMarkup(note) {
   return `
-    <article class="note-view" aria-labelledby="note-view-title">
-      <header class="note-view-header">
-        <p class="note-view-meta">
-          <span>${formatNoteDate(note.date)}</span>
-          <span aria-hidden="true">·</span>
-          <span>${noteReadingTime(note.html)} min read</span>
-        </p>
-        <h1 id="note-view-title">${note.title}</h1>
-        ${note.subtitle ? `<p class="note-view-subtitle">${note.subtitle}</p>` : ""}
-      </header>
-      <div class="note-body note-view-body">
-        ${note.html}
+    <article class="note-view note-split" aria-labelledby="note-view-title">
+      <aside class="project-panel note-panel">
+        <header class="note-view-header">
+          <p class="note-view-meta">
+            <span>${formatNoteDate(note.date)}</span>
+            <span aria-hidden="true">·</span>
+            <span>${noteReadingTime(note.html)} min read</span>
+          </p>
+          <h1 id="note-view-title">${note.title}</h1>
+          ${note.subtitle ? `<p class="note-view-subtitle">${note.subtitle}</p>` : ""}
+        </header>
+        ${note.url ? `
+          <footer class="note-view-footer">
+            <span>Originally published on Substack</span>
+            <a class="bento-pill note-view-source" href="${note.url}" target="_blank" rel="noopener noreferrer">Read on Substack ↗</a>
+          </footer>` : ""}
+      </aside>
+      <div class="note-view-card">
+        <div class="note-body note-view-body">
+          ${note.html}
+        </div>
       </div>
-      ${note.url ? `
-        <footer class="note-view-footer">
-          <span>Originally published on Substack</span>
-          <a class="bento-pill note-view-source" href="${note.url}" target="_blank" rel="noopener noreferrer">Read on Substack ↗</a>
-        </footer>` : ""}
     </article>
   `;
 }
@@ -2364,24 +2268,6 @@ function animateProjectTitle(title) {
   })();
 }
 
-// Dvije kolone s podnaslovom i tekstom (Challenge, Result)
-function renderProjectColumns(items) {
-  return `
-    <div class="project-columns">
-      ${items
-        .map(
-          (item) => `
-            <div class="project-column">
-              <h3>${item.title}</h3>
-              <p>${item.text}</p>
-            </div>
-          `
-        )
-        .join("")}
-    </div>
-  `;
-}
-
 function renderTestimonials(items) {
   if (!items?.length) return "";
   return `
@@ -2417,40 +2303,6 @@ function renderTestimonialAvatar(item) {
     .slice(0, 2)
     .join("");
   return `<span class="testimonial-avatar" aria-hidden="true">${initials}</span>`;
-}
-
-function renderProjectStory(text) {
-  const words = text
-    .trim()
-    .split(/\s+/)
-    .map((word) => `<span class="story-word">${word}</span>`)
-    .join(" ");
-
-  return `
-    <section class="project-story">
-      <p class="project-story-text">${words}</p>
-    </section>
-  `;
-}
-
-// Riječi se redom pune crnom bojom dok tekst putuje od dna prema gornjem dijelu ekrana
-function updateProjectStories() {
-  const viewportHeight = window.innerHeight;
-  const start = viewportHeight * 0.9;
-  const end = viewportHeight * 0.35;
-
-  document.querySelectorAll(".project-story-text").forEach((text) => {
-    const words = text.querySelectorAll(".story-word");
-    const rect = text.getBoundingClientRect();
-    // Napredak prati sredinu teksta, pa i dulji odlomci završe dok su još na ekranu
-    const center = rect.top + rect.height / 2;
-    const progress = Math.min(Math.max((start - center) / (start - end), 0), 1);
-    const filledCount = Math.round(progress * words.length);
-
-    words.forEach((word, index) => {
-      word.classList.toggle("is-filled", index < filledCount);
-    });
-  });
 }
 
 // ───────── Analitika: Umami + Google Analytics (oboje bez kolačića) ─────────
@@ -2590,7 +2442,7 @@ function route() {
       history.replaceState(null, "", "index.html#blog");
       openNoteOverlay(noteParam);
     }
-  } else if (hash === "cv") {
+  } else if (hash === "cv" || hash === "about") {
     renderCv();
   } else if (projectSlug) {
     renderProject(projectSlug);
@@ -2600,49 +2452,23 @@ function route() {
 
   updateSwitch();
   window.scrollTo({ top: 0, behavior: "instant" });
-  resetNavOnScroll(0);
   app.focus({ preventScroll: true });
+  // About je donji dio naslovnice: nakon iscrtavanja stranica skoči na njega
+  if (hash === "about") {
+    requestAnimationFrame(() => document.getElementById("about-more")?.scrollIntoView({ block: "start" }));
+  }
   trackPageView(projectSlug || hash.split("/")[1]);
 }
 
-bottomSwitch?.addEventListener("click", (event) => {
+// Filteri iznad liste radova
+document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
-
-  const viewButton = event.target.closest("[data-view]");
-  if (!(viewButton instanceof HTMLButtonElement)) return;
-
-  const nextView = viewButton.dataset.view;
-  if (nextView === "projects") {
-    if (state.view === "project") {
-      window.location.href = "index.html#projects";
-      return;
-    }
-
-    state.category = "All";
-    if (window.location.hash === "#projects") {
-      renderProjects();
-      updateSwitch();
-      return;
-    }
-    window.location.hash = "projects";
-  } else if (nextView === "cv") {
-    window.location.hash = "cv";
-  } else if (nextView === "blog") {
-    window.location.hash = "blog";
-  }
-});
-
-categoryBar?.addEventListener("click", (event) => {
-  if (!(event.target instanceof Element)) return;
-
-
-  const categoryButton = event.target.closest("[data-category]");
-  if (!(categoryButton instanceof HTMLButtonElement)) return;
+  const categoryButton = event.target.closest(".work-filters [data-category]");
+  if (!categoryButton) return;
 
   state.category = categoryButton.dataset.category || "All";
   track("filter_work", { category: state.category });
   renderProjects();
-  updateSwitch();
 });
 
 // Prijelaz između About, Work i Notes animira samo sadržaj (.site-shell), ne navigaciju.
@@ -2681,59 +2507,14 @@ window.addEventListener("hashchange", () => {
   if (activeOverlay) closeOverlay();
   routeWithTransition();
 });
-window.addEventListener("resize", updateNavIndicators);
-window.addEventListener("resize", updateProjectStories);
-window.addEventListener("scroll", updateProjectStories, { passive: true });
 window.addEventListener("scroll", updateActiveSection, { passive: true });
 window.addEventListener("scrollend", () => {
   releaseSectionLock();
   updateActiveSection();
 });
-document.fonts?.ready.then(updateNavIndicators);
-createNavIndicator(bottomSwitch);
-createNavIndicator(categoryBar);
-// Na radovima i Notes (i u overlayu projekta) navigacija se skriva pri scrollu prema dolje
-// i vraća pri scrollu prema gore ili na vrhu. Na naslovnici ostaje stalno vidljiva.
-let lastSwitchScrollY = window.scrollY;
-let scrollFrame = 0;
-
-function updateNavOnScroll(currentScrollY) {
-  if (scrollFrame) return;
-  scrollFrame = window.requestAnimationFrame(() => {
-    scrollFrame = 0;
-    const scrollDifference = currentScrollY - lastSwitchScrollY;
-
-    if (currentScrollY <= 0 || (state.view === "cv" && !activeOverlay)) {
-      navigationStack?.classList.remove("is-scrolling-down");
-      lastSwitchScrollY = currentScrollY;
-      return;
-    }
-
-    if (Math.abs(scrollDifference) >= 8) {
-      navigationStack?.classList.toggle("is-scrolling-down", scrollDifference > 0);
-      lastSwitchScrollY = currentScrollY;
-    }
-  });
-}
-
-// Nakon otvaranja ili zatvaranja overlaya traka se ponovno prikaže
-function resetNavOnScroll(currentScrollY = 0) {
-  lastSwitchScrollY = currentScrollY;
-  navigationStack?.classList.remove("is-scrolling-down");
-}
-
-window.addEventListener(
-  "scroll",
-  () => {
-    if (activeOverlay) return;
-    updateNavOnScroll(window.scrollY);
-  },
-  { passive: true }
-);
-
 setProfileLinks();
 initCopyButtons();
-initBlogPostModalHandlers();
+initDialogBackdropClose();
 route();
 initMultilingualGreeting();
 

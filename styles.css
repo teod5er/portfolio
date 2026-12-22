@@ -93,6 +93,7 @@ a {
 button {
   border: 0;
   color: inherit;
+  text-rendering: inherit;
   background: transparent;
   padding: 0;
   cursor: url("./pointinghand.svg") 17 2, pointer;
@@ -107,37 +108,160 @@ button {
   min-height: calc(100vh - var(--frame) * 2);
   min-height: calc(100svh - var(--frame) * 2);
   margin: 0 auto;
-  /* Dolje samo onoliko mjesta koliko treba da plutajuća navigacija ne prekrije footer */
-  padding: var(--shell-padding) var(--shell-padding) max(var(--shell-padding), calc(110px - var(--frame)));
+  padding: var(--shell-padding);
   border-radius: var(--radius-box);
 }
 
+/* ───────── Zaglavlje: jedina navigacija, uvijek na vrhu ───────── */
+/* Lijevo ime (vodi na naslovnicu), u sredini/desno Work, Notes, About, na kraju Contact.
+   Ista traka na svim stranicama i na mobitelu; ne skriva se pri scrollu. */
+:root {
+  --header-gap: 12px;
+  --header-bar: 52px;
+  --header-h: calc(var(--header-gap) + var(--header-bar));
+}
+
+html {
+  scroll-padding-top: calc(var(--header-h) + var(--header-gap));
+}
+
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  max-width: 1600px;
+  margin: calc(var(--frame) * -1) auto 0;
+  padding: var(--header-gap) calc(var(--work-grid-gap) * 2) 0;
+}
+
+.site-header-bar {
   display: flex;
   align-items: center;
+  gap: 4px;
+  min-height: var(--header-bar);
+  border-radius: var(--radius-box);
+  padding: 6px 6px 6px clamp(14px, 1.4vw, 22px);
+  background: rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: blur(28px) saturate(1.15);
+  backdrop-filter: blur(28px) saturate(1.15);
+}
+
+.site-logo {
+  margin-right: auto;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.site-nav a {
+  border-radius: var(--radius-media);
+  padding: 8px 14px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+
+.site-nav a:hover,
+.site-nav a:focus-visible {
+  color: var(--ink);
+}
+
+.site-nav a.is-active {
+  background: var(--page-bg);
+  color: var(--ink);
+}
+
+.site-cta {
+  margin-left: 6px;
+  border-radius: var(--radius-media);
+  padding: 8px 16px;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 180ms ease;
+}
+
+.site-cta:hover,
+.site-cta:focus-visible {
+  background: var(--ink);
+}
+
+/* Na mobitelu ostaju ime i tri stavke; kontakt je u footeru */
+@media (max-width: 680px) {
+  /* Isti rub kao sadržaj (.site-shell na mobitelu ima 1em) */
+  .site-header {
+    padding-inline: 1em;
+  }
+
+  .site-nav a {
+    padding: 8px;
+  }
+
+  .site-cta {
+    display: none;
+  }
+}
+
+/* Naslov stranice: Work, Notes i About imaju isti naslov, filteri stoje desno od njega */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 18px;
-  min-height: 42px;
-  border-bottom: 0;
-  display: none;
+  gap: 16px;
+  margin-bottom: clamp(24px, 3vw, 40px);
+}
+
+.page-title {
+  margin: 0;
+  font-size: var(--title-size);
+  font-weight: var(--font-weight);
+  line-height: 0.96;
+}
+
+.work-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.work-filters button {
+  border-radius: var(--radius-media);
+  padding: 8px 14px;
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.work-filters button:hover,
+.work-filters button:focus-visible {
+  background: var(--panel);
+}
+
+.work-filters button.is-active {
+  background: var(--ink);
+  color: var(--bg);
 }
 
 .wordmark {
   font-weight: var(--font-weight);
 }
 
-.eyebrow,
 .cv-period,
-.project-year,
-.next-kicker,
-.client-line,
-.back-link,
-.service-list,
-.project-meta-row dt {
+.project-year {
   color: var(--muted);
   font-size: var(--font-size);
   font-family: var(--font-family);
   font-weight: var(--font-weight);
+  white-space: nowrap;
 }
 
 main {
@@ -160,21 +284,6 @@ main {
   min-height: 100vh;
 }
 
-.cv-hero {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  row-gap: clamp(24px, 3vw, 48px);
-  /* Hero ispunjava vidljivi dio containera, tekst stoji gore lijevo */
-  min-height: calc(100vh - var(--frame) * 2 - var(--shell-padding) * 2);
-  min-height: calc(100svh - var(--frame) * 2 - var(--shell-padding) * 2);
-  font-size: var(--title-size);
-  width: 100%;
-  max-width: none;
-  margin-bottom: 0.7em;
-  text-align: left;
-}
-
 /* ───────── Bento naslovnica ───────── */
 /* Bento zauzima cijeli prozor, od ruba do ruba; vanjska margina = 3 × unutarnji gap */
 .bento {
@@ -189,13 +298,10 @@ main {
     "hero hero hero hero hero hero hero hero work work work work"
     "about about about tools tools tools note note play play clients clients";
   gap: var(--bento-gap);
-  width: calc(100vw - var(--scrollbar-width, 0px));
-  height: 100vh;
-  height: 100svh;
-  min-height: 620px;
-  margin-top: calc(-1 * (var(--frame) + var(--shell-padding)));
-  margin-left: calc(50% - (100vw - var(--scrollbar-width, 0px)) / 2);
-  padding: var(--bento-outer);
+  /* Poravnat sa zaglavljem i ostatkom sadržaja; zajedno sa zaglavljem puni prvi ekran */
+  height: calc(100svh - var(--header-h) - var(--header-gap) * 2);
+  min-height: 560px;
+  margin-top: calc(var(--header-gap) - var(--shell-padding));
 }
 
 /* S Quick project kućicom donji red ima šest jednakih kućica */
@@ -569,17 +675,6 @@ button.bento-tile:focus-visible {
 .bento-pill--icon:hover svg,
 .bento-pill--icon:focus-visible svg {
   transform: rotate(90deg);
-}
-
-.bento-pill--dark {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #fff;
-}
-
-.bento-pill--dark:hover,
-.bento-pill--dark:focus-visible {
-  background: #333;
 }
 
 .bento-about-facts {
@@ -1369,17 +1464,8 @@ h3 {
 .cv-item h3,
 .work-card h2,
 .plain-list h3,
-.summary-link,
-.switch-button,
-.category-bar button,
-.project-meta-row dd,
-.project-meta-row dt,
-.next-kicker,
-.client-line,
 .project-year,
-.cv-period,
-.eyebrow,
-.back-link {
+.cv-period {
   letter-spacing: 0;
 }
 
@@ -1459,83 +1545,6 @@ h3 {
 .cv-title-thumb:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
-}
-
-.lead {
-  max-width: 760px;
-  margin-bottom: 0;
-  color: var(--font-color);
-  font-size: var(--font-size);
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-
-.summary-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  width: fit-content;
-  margin-top: clamp(24px, 4vw, 42px);
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--font-size);
-  line-height: 1.1;
-  letter-spacing: 0;
-  transition: opacity 140ms ease, transform 140ms ease;
-}
-
-.summary-link::after {
-  content: "→";
-  opacity: 0.8;
-}
-
-.summary-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: clamp(12px, 1.2vw, 20px);
-  margin-top: clamp(24px, 4vw, 42px);
-  animation: contentReveal 900ms cubic-bezier(0.22, 1, 0.36, 1) 650ms both;
-}
-
-.summary-actions .summary-link {
-  margin-top: 0;
-}
-
-.resume-download-link {
-  display: inline-flex;
-  width: 100%;
-  margin-top: 0;
-  padding: 0.8em 0;
-  border-top: 1px solid var(--stroke);
-  border-bottom: 1px solid var(--stroke);
-  background: transparent;
-  justify-content: center;
-  font-size: clamp(22px, 2vw, 36px);
-  line-height: 1.1;
-}
-
-.resume-download-link::after {
-  content: "↓";
-}
-
-.copy-email-link {
-  display: none;
-  cursor: url("./pointinghand.svg") 17 2, pointer;
-}
-
-.summary-link img {
-  width: 1em;
-  height: 1em;
-}
-
-.summary-link:hover,
-.summary-link:focus-visible {
-  opacity: 0.75;
-  color: var(--ink);
 }
 
 .hero-word {
@@ -1644,7 +1653,7 @@ h3 {
   line-height: 1;
   letter-spacing: 0;
   position: sticky;
-  top: 40px;
+  top: calc(var(--header-h) + var(--header-gap));
   align-self: start;
 }
 
@@ -1717,35 +1726,6 @@ h3 {
   transform: translate(2px, -2px);
 }
 
-.client-strip {
-  display: grid;
-  gap: 0.4em;
-  margin: 0.3em 0 0.6em;
-}
-
-.client-strip-label {
-  color: var(--muted);
-  font-size: 0.8em;
-}
-
-.client-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5em;
-}
-
-.client-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.38em 0.7em;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: rgba(17, 17, 17, 0.02);
-  font-size: 0.76em;
-  line-height: 1;
-}
-
 .cv-list .cv-item:last-child {
   border-bottom: none;
 }
@@ -1797,116 +1777,6 @@ h3 {
   max-width: none;
 }
 
-.blog-header {
-  margin-bottom: clamp(24px, 5vw, 56px);
-}
-
-.blog-header .eyebrow,
-.blog-card-meta {
-  margin: 0 0 12px;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.blog-header h1 {
-  margin-bottom: 16px;
-  font-size: var(--title-size);
-  line-height: 0.96;
-}
-
-.blog-header > p:last-child {
-  max-width: 600px;
-  margin: 0;
-  line-height: 1.35;
-}
-
-.blog-list {
-  display: grid;
-}
-
-.blog-card {
-  display: grid;
-  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr);
-  gap: clamp(20px, 5vw, 64px);
-  align-items: center;
-  padding: clamp(16px, 2.5vw, 32px) 0;
-  border-top: 1px solid var(--stroke);
-}
-
-.blog-card-image {
-  display: block;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-media);
-  background: var(--panel);
-}
-
-.blog-card-image img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 300ms ease;
-}
-
-.blog-card-image:hover img,
-.blog-card-image:focus-visible img {
-  transform: scale(1.04);
-}
-
-.blog-card-content h2 {
-  margin-bottom: 12px;
-  font-size: clamp(26px, 4vw, 48px);
-  line-height: 1.05;
-}
-
-.blog-card-content > p:not(.blog-card-meta) {
-  max-width: 660px;
-  margin: 0 0 18px;
-  line-height: 1.35;
-}
-
-.note {
-  border-top: 1px solid var(--stroke);
-}
-
-.note-summary {
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: clamp(16px, 2.5vw, 32px) 0;
-  list-style: none;
-  cursor: url("./pointinghand.svg") 17 2, pointer;
-}
-
-.note-summary::-webkit-details-marker {
-  display: none;
-}
-
-.note-heading {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-
-.note-heading h2 {
-  margin: 0;
-  font-size: var(--text-display);
-  line-height: var(--leading-display);
-}
-
-.note-subtitle {
-  color: var(--muted);
-  font-size: var(--text-display);
-  line-height: var(--leading-display);
-}
-
-.note-summary:hover h2,
-.note-summary:focus-visible h2 {
-  color: var(--muted);
-}
-
 .note-body {
   display: grid;
   gap: 16px;
@@ -1934,20 +1804,6 @@ h3 {
 
 .note-body a {
   text-decoration: underline;
-}
-
-.blog-read-link {
-  display: inline-flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 0.8em;
-}
-
-.blog-read-link:hover,
-.blog-read-link:focus-visible,
-.blog-card-content h2 a:hover,
-.blog-card-content h2 a:focus-visible {
-  color: var(--muted);
 }
 
 .work-card {
@@ -2048,19 +1904,6 @@ h3 {
   transform: translate(2px, -2px);
 }
 
-.back-link {
-  display: inline-flex;
-  margin-bottom: 24px;
-}
-
-.project-heading {
-  display: grid;
-  gap: 0;
-  padding-bottom: clamp(96px, 16vw, 280px);
-  font-size: var(--title-size);
-  line-height: 0.96;
-}
-
 #project-title,
 .project-lede {
   margin: 0;
@@ -2078,49 +1921,6 @@ h3 {
   color: var(--muted-soft);
   font-size: var(--text-display);
   line-height: var(--leading-display);
-}
-
-.project-hero {
-  display: grid;
-  margin-bottom: 40px;
-}
-
-/* Tekst skrola zajedno sa stranicom, riječi se pune dok prolazi kroz ekran */
-.project-story {
-  padding: clamp(64px, 10vw, 160px) 0;
-}
-
-.project-story-text {
-  max-width: 68%;
-  margin: 0;
-  color: var(--muted-soft);
-  font-size: var(--text-display);
-  line-height: var(--leading-display);
-  letter-spacing: 0;
-  text-wrap: pretty;
-}
-
-.story-word {
-  transition: color 240ms ease;
-}
-
-.story-word.is-filled {
-  color: var(--ink);
-}
-
-.project-gallery {
-  display: grid;
-  gap: 16px;
-  margin-top: 0; 
-}
-
-.project-gallery video,
-.project-gallery img {
-  width: 100%;
-  height: auto;
-  object-fit: cover;
-  border: 0;
-  background: var(--panel);
 }
 
 .gallery-main {
@@ -2145,23 +1945,6 @@ h3 {
   gap: 16px;
 }
 
-.project-meta-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 3vw, 36px);
-  margin: 0 0 clamp(16px, 2vw, 28px);
-  border-top: 1px solid var(--stroke);
-  padding: 16px 0 0;
-}
-
-.project-meta-row dt {
-  margin-bottom: 0px;
-}
-
-.project-meta-row dd {
-  margin: 0;
-}
-
 /* Sekcije projekta: Overview, Challenge, Deliverable, Result */
 .project-section {
   scroll-margin-top: 16px;
@@ -2171,32 +1954,10 @@ h3 {
   margin-top: clamp(64px, 8vw, 140px);
 }
 
-.project-section-title {
-  margin: 0 0 var(--space-label);
-  border-top: 1px solid var(--stroke);
-  padding-top: 16px;
-  font-size: var(--font-size);
-  line-height: var(--base-line-height);
-}
-
-.project-columns,
 .project-testimonials {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(24px, 4vw, 64px);
-}
-
-.project-column h3 {
-  margin-bottom: 0.6em;
-  color: var(--muted);
-  line-height: var(--base-line-height);
-}
-
-.project-column p {
-  margin: 0;
-  font-size: var(--text-lead);
-  line-height: 1.2;
-  text-wrap: pretty;
 }
 
 /* Svaki testimonijal zauzima jedan stupac */
@@ -2282,24 +2043,6 @@ h3 {
   padding: 20px 0 0;
 }
 
-.email-copy {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: flex-end;
-  max-width: 100%;
-  padding: 0;
-  background: transparent;
-  text-align: left;
-  justify-content: flex-start;
-}
-
-.email-copy span {
-  overflow-wrap: anywhere;
-  font-weight: var(--font-weight);
-  font-size: clamp(44px, 5vw, 92px);
-  line-height: 0.9;
-}
-
 .social-links {
   display: flex;
   flex-direction: column;
@@ -2333,421 +2076,13 @@ h3 {
 .social-links a:focus-visible,
 .footer-copy:hover,
 .footer-copy:focus-visible,
-.back-link:hover,
-.back-link:focus-visible,
 .work-card:hover h2 {
   color: var(--muted);
 }
 
-.navigation-stack {
-  --switch-scale: 1;
-  /* Zajednički unutarnji razmak za navigacijsku traku i traku za filtriranje */
-  /* Unutarnji kut 4 px kao slike (--radius-media), vanjski = unutarnji + padding */
-  --switch-pad: 6px;
-  --switch-gap: 4px;
-  --switch-inner-radius: var(--radius-media);
-  /* Zajednički materijal svih traka: bijelo staklo (kao boxevi) s istim blurom kao overlay.
-     Aktivna stavka je crna, kao × i hover na okruglim gumbima. */
-  --switch-glass: rgba(255, 255, 255, 0.72);
-  --switch-blur: blur(28px) saturate(1.15);
-  position: fixed;
-  z-index: 10;
-  left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  /* Skrivena traka je ispod ruba ekrana. Bez animacije prozirnosti:
-     dok je opacity < 1, preglednik isključi blur i on se pojavi tek naknadno. */
-  transform: translateX(-50%) translateY(calc(100% + 40px)) scale(var(--switch-scale));
-  transform-origin: bottom center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1), gap 220ms ease;
-  pointer-events: none;
-}
-
-.navigation-stack.is-loaded {
-  transform: translateX(-50%) translateY(0) scale(var(--switch-scale));
-}
-
-.navigation-stack.is-loaded:hover {
-  --switch-scale: 1.04;
-}
-
-/* Scroll prema dolje: traka klizne ispod ruba ekrana i nestane; scroll prema gore je vraća.
-   Ostaje vidljiva dok je fokus tipkovnice u njoj. */
-.navigation-stack.is-loaded.is-scrolling-down:not(:focus-within) {
-  transform: translateX(-50%) translateY(calc(100% + 40px)) scale(var(--switch-scale));
-}
-
-.navigation-stack.is-scrolling-down:not(:focus-within) * {
-  pointer-events: none !important;
-}
-
-.bottom-switch {
-  display: inline-flex;
-  align-items: center;
-  border: 0;
-  border-radius: calc(var(--switch-inner-radius) + var(--switch-pad));
-  padding: var(--switch-pad);
-  background: var(--switch-glass);
-  color: var(--ink);
-  gap: var(--switch-gap);
-  -webkit-backdrop-filter: var(--switch-blur);
-  backdrop-filter: var(--switch-blur);
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  overflow: hidden;
-  pointer-events: auto;
-}
-
-/* Visina 44 px, ista kao okrugli gumbi (× i +) */
-.bottom-switch .switch-button {
-  border-radius: var(--switch-inner-radius);
-  min-height: 44px;
-  padding: 10px 18px;
-}
-
-.work-filters {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--switch-gap);
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  padding: var(--switch-pad);
-  overflow-x: auto;
-  border: 0;
-  border-radius: calc(var(--switch-inner-radius) + var(--switch-pad));
-  background: var(--switch-glass);
-  -webkit-backdrop-filter: var(--switch-blur);
-  backdrop-filter: var(--switch-blur);
-  color: var(--ink);
-  /* Bez animacije: kategorije se samo pojave ili nestanu, s blurom od prvog framea */
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.work-filters.is-visible {
-  visibility: visible;
-  pointer-events: auto;
-}
-
-.work-filters.category-bar button,
-.section-nav.category-bar button {
-  color: var(--ink);
-  border-radius: var(--switch-inner-radius);
-}
-
-.work-filters.category-bar button.is-active,
-.section-nav.category-bar button.is-active {
-  color: #fff;
-}
-
-/* Navigacija sekcija projekta koristi izgled trake za filtriranje */
-.section-nav {
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  padding: var(--switch-pad);
-  overflow-x: auto;
-  border-radius: calc(var(--switch-inner-radius) + var(--switch-pad));
-  background: var(--switch-glass);
-  -webkit-backdrop-filter: var(--switch-blur);
-  backdrop-filter: var(--switch-blur);
-  scrollbar-width: none;
-  pointer-events: auto;
-}
-
-.section-nav::-webkit-scrollbar {
-  display: none;
-}
-
-.section-nav.is-hidden {
-  display: none;
-}
-
-
-.switch-core {
-  display: flex;
-  align-items: center;
-  gap: var(--switch-gap);
-  flex-shrink: 0;
-}
-
-.category-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--switch-gap);
-}
-
-.category-bar button {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.switch-button,
-.category-bar button {
-  min-width: auto;
-  min-height: 40px;
-  border-radius: var(--radius-media);
-  padding: 8px 12px;
-  background: transparent;
-  color: var(--ink);
-  cursor: url("./pointinghand.svg") 17 2, pointer;
-  font-size: var(--font-size);
-  line-height: 1.1;
-  white-space: nowrap;
-  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease, transform 140ms ease;
-}
-
-.category-bar button {
-  min-height: 36px;
-  padding: 6px 12px;
-  border-radius: var(--switch-inner-radius);
-}
-
-.switch-button[aria-current="page"],
-.switch-button.is-active {
-  color: #fff;
-}
-
-.category-bar button.is-active {
-  color: #fff;
-}
-
-.bottom-switch,
-.category-bar {
-  position: relative;
-}
-
-.switch-button,
-.category-bar button {
-  position: relative;
-  z-index: 1;
-}
-
-.nav-indicator {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: var(--switch-inner-radius);
-  background: var(--ink);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), width 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
-}
-
-.nav-indicator:not(.is-ready) {
-  transition: none;
-}
-
-.nav-indicator.is-visible {
-  opacity: 1;
-}
-
-.category-bar .nav-indicator {
-  border-radius: var(--switch-inner-radius);
-  background: var(--ink);
-}
-
-.switch-button.is-hidden {
-  display: none;
-}
-
-
-.project-info-modal {
-  width: min(720px, calc(100vw - 32px));
-  max-height: calc(100dvh - 48px);
-  margin: auto;
-  padding: 10px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.85);
-  color: var(--ink);
-  box-shadow: 0 16px 48px rgba(17, 17, 17, 0.16);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-.project-info-modal[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.project-info-modal::backdrop {
-  background: rgba(25, 25, 28, 0.3);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-.project-info-toolbar {
-  display: flex;
-  flex: 0 0 auto;
-  justify-content: flex-end;
-}
-
-.project-info-content {
-  width: min(100%, 660px);
-  margin: 0 auto;
-  padding: 12px 20px 22px;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.project-info-header {
-  margin-bottom: 24px;
-}
-
-.project-info-header .eyebrow {
-  margin: 0 0 10px;
-  color: var(--muted);
-  font-size: 0.75em;
-}
-
-.project-info-header h2 {
-  margin-bottom: 14px;
-  font-size: clamp(30px, 5vw, 48px);
-  line-height: 1.02;
-}
-
-.project-info-overview {
-  max-width: 660px;
-  margin: 0;
-  font-size: 0.88em;
-  line-height: 1.35;
-}
-
-.blog-post-copy {
-  display: grid;
-  gap: 12px;
-}
-
-.blog-post-copy p {
-  margin: 0;
-}
-
-.project-info-close {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 0;
-  border-radius: var(--radius-media);
-  background: var(--ink);
-  color: #fff;
-  font-size: 25px;
-  line-height: 1;
-  cursor: url("./pointinghand.svg") 17 2, pointer;
-}
-
-.project-info-gallery {
-  display: flex;
-  gap: 12px;
-  margin: 0 0 24px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
-}
-
-.project-info-gallery img,
-.project-info-gallery video {
-  display: block;
-  width: min(72vw, 440px);
-  height: clamp(200px, 34vh, 320px);
-  flex: 0 0 auto;
-  border-radius: 12px;
-  background: #f4f4f4;
-  object-fit: cover;
-  scroll-snap-align: start;
-}
-
-.project-info-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px clamp(20px, 4vw, 40px);
-  padding-bottom: 12px;
-}
-
-.blog-modal-project-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-  padding: 10px 16px;
-  border-radius: var(--radius-pill);
-  background: #f4f4f6;
-  font-size: 0.72em;
-  text-decoration: none;
-}
-
-.blog-modal-project-link:hover,
-.blog-modal-project-link:focus-visible {
-  background: #e9e9ec;
-}
-
-.project-info-grid section {
-  min-width: 0;
-}
-
-.project-info-grid h3 {
-  margin: 0 0 10px;
-  font-size: 0.85em;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.project-info-grid p,
-.project-info-grid li,
-.project-info-grid dd,
-.project-info-grid dt {
-  margin: 0;
-  font-size: 0.72em;
-  line-height: 1.45;
-}
-
-.project-info-grid ul {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding-left: 1.1em;
-}
-
-.project-info-grid dl,
-.project-info-grid dl div {
-  display: grid;
-  gap: 5px;
-}
-
-.project-info-grid dl {
-  gap: 12px;
-  margin: 0;
-}
-
-.project-info-grid dt {
-  color: var(--muted);
-}
-
-.project-info-grid a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 @media (max-width: 920px) {
-  /* Na tabletu i mobitelu hero ne puni ekran, sadržaj ispod slijedi odmah */
-  .cv-hero {
-    min-height: 0;
-    margin-bottom: 48px;
-  }
 
   .cv-section,
-  .project-gallery,
   .skill-columns {
     grid-template-columns: 1fr;
   }
@@ -2759,10 +2094,6 @@ h3 {
   .cv-section > h2 {
     position: static;
     top: auto;
-  }
-
-  .project-info-grid {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -2781,44 +2112,13 @@ h3 {
   .site-shell {
     --shell-padding: 1em;
   }
-
-  .project-info-modal {
-    width: calc(100vw - 24px);
-    max-height: calc(100dvh - 24px);
-    padding: 5px;
-    border-radius: 12px;
-  }
-
-  .project-info-content {
-    padding: 8px 12px 16px;
-  }
-
-  .project-info-gallery img,
-  .project-info-gallery video {
-    width: 82vw;
-    height: clamp(180px, 30vh, 260px);
-    border-radius: 12px;
-  }
-
-  .project-info-grid {
-    grid-template-columns: 1fr;
-  }
   .gallery-row {
     grid-template-columns: 1fr;
   }
 
-  .project-gallery,
+  
   .gallery-row {
     gap: var(--shell-padding);
-  }
-
-  .blog-card {
-    grid-template-columns: 1fr;
-    gap: var(--shell-padding);
-  }
-
-  .blog-card-image {
-    aspect-ratio: 16 / 10;
   }
 
   .site-header {
@@ -2848,19 +2148,16 @@ h3 {
     --text-display: clamp(24px, 6.4vw, 36px);
   }
 
-  .project-story-text,
+  
   .project-lede {
     max-width: none;
   }
 
   .works-grid,
   .skill-columns,
-  .project-meta-row,
-  .project-columns,
   .project-testimonials {
     grid-template-columns: 1fr;
   }
-
 
   .works-grid {
     gap: var(--shell-padding);
@@ -2888,64 +2185,6 @@ h3 {
     margin: -4px;
   }
 
-  .navigation-stack {
-    --switch-scale: 1;
-    width: max-content;
-    max-width: calc(100vw - 24px);
-  }
-
-  .navigation-stack.is-loaded {
-    transform: translateX(-50%) scale(var(--switch-scale));
-  }
-
-  .navigation-stack {
-    --switch-pad: 6px;
-  }
-
-  .navigation-stack.is-loaded:hover {
-    --switch-scale: 1;
-  }
-
-
-  .bottom-switch {
-    display: inline-flex;
-    justify-content: center;
-    width: max-content;
-    max-width: 100%;
-  }
-
-  .switch-core {
-    display: flex;
-    width: auto;
-  }
-
-  .bottom-switch .switch-button {
-    flex: 0 0 auto;
-    text-align: center;
-    min-height: 44px;
-    padding: 10px 14px;
-  }
-
-  .work-filters {
-    width: max-content;
-    max-width: calc(100vw - 24px);
-    justify-content: space-between;
-    scrollbar-width: none;
-  }
-
-  .work-filters::-webkit-scrollbar {
-    display: none;
-  }
-
-  .category-bar button {
-    flex: 0 0 auto;
-    padding: 6px 9px;
-    font-size: 0.78em;
-  }
-}
-
-.bottom-switch.is-hidden {
-  display: none !important;
 }
 
 .preview-link {
@@ -2989,12 +2228,6 @@ h3 {
 /* Page transition: radi i između stranica (index ↔ project) i kod promjene hasha */
 @view-transition {
   navigation: auto;
-}
-
-/* Ime prijelaza samo dok prijelaz traje (između index.html i project.html):
-   stalno postavljeno isključuje backdrop-filter (blur) na traci */
-html:active-view-transition .navigation-stack {
-  view-transition-name: navigation;
 }
 
 /* Prijelaz unutar stranice (About, Work, Notes): animira se samo sadržaj, traka ostaje s blurom */
@@ -3053,11 +2286,6 @@ html:active-view-transition .navigation-stack {
     display: none;
   }
 
-  .story-word {
-    color: var(--ink);
-    transition: none;
-  }
-
   .cv-title-thumb {
     transition: none;
   }
@@ -3097,12 +2325,6 @@ input[type="radio"] {
   cursor: url("./pointinghand.svg") 17 2, pointer;
 }
 
-/* Navigacija se skriva dok je bento naslovnica u prozoru */
-.navigation-stack.is-loaded.is-over-bento {
-  transform: translateX(-50%) translateY(calc(100% + 40px)) scale(var(--switch-scale));
-}
-
-
 /* ───────── Stranica projekta: sadržaj u boxevima ───────── */
 /* Svaka sekcija (Overview, Challenge, Deliverable, Result, See more) je bijeli box;
    ništa ne stoji izvan boxeva. Kartice u See more su iste kao na listi radova. */
@@ -3130,12 +2352,8 @@ input[type="radio"] {
   gap: 0;
 }
 
-.project-view .project-hero {
-  margin-bottom: 0;
-}
-
 /* Naslov sekcije je oznaka na vrhu boxa, bez linije */
-.project-view .project-section-title,
+
 .project-view #project-more-title {
   margin: 0 0 var(--space-label);
   border-top: 0;
@@ -3143,19 +2361,6 @@ input[type="radio"] {
   color: var(--muted);
   font-size: var(--text-small);
   line-height: 1.2;
-}
-
-.project-view .project-heading {
-  padding-bottom: clamp(48px, 8vw, 140px);
-}
-
-.project-view .project-meta-row {
-  border-top-color: var(--page-bg);
-}
-
-.project-view .project-gallery video,
-.project-view .project-gallery img {
-  border-radius: var(--radius-media);
 }
 
 /* Testimonijali su unutar Result boxa, pa su sivi da se odvoje od bijele pozadine */
@@ -3317,58 +2522,64 @@ html.has-project-overlay body {
   }
 }
 
-
-/* ───────── Bilješka u overlayu: uski centrirani box za čitanje ───────── */
-/* Razmaci, kutevi i veličine slova su isti kao u boxevima projekta i u Notes listi. */
-.project-overlay[data-kind="note"] .project-overlay-body {
-  max-width: 760px;
+/* ───────── Bilješka u overlayu: isti raspored kao projekt ───────── */
+/* Lijevo ljepljiva kartica s datumom, naslovom i izvorom; desno tekst u bijelom boxu
+   uske širine za čitanje. Kartica koristi stilove .project-panel. */
+.note-split {
+  --split-gap: calc(var(--work-grid-gap) * 2);
+  --panel-top: 16px;
+  --panel-sticky-top: calc(var(--panel-top) - var(--frame));
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--split-gap);
 }
 
-.note-view {
+.note-panel {
+  justify-content: space-between;
+}
+
+.note-view-card {
   border-radius: var(--radius-box);
-  padding: var(--shell-padding);
+  padding: clamp(20px, 4vw, 72px);
   background: var(--bg);
 }
 
-.note-view-header {
-  margin-bottom: var(--space-label);
-  border-bottom: 1px solid var(--page-bg);
-  padding-bottom: var(--space-label);
+.note-view-body {
+  gap: 1em;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0;
+  font-size: var(--font-size);
+  line-height: var(--base-line-height);
 }
 
-/* Datum i vrijeme čitanja: oznaka kao naslovi sekcija u boxevima projekta */
+/* Datum i vrijeme čitanja: oznaka kao naslovi sekcija u kartici projekta */
 .note-view-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4em;
-  margin: 0 0 var(--space-label);
+  margin: 0 0 1.2em;
   color: var(--muted);
   font-size: var(--text-small);
   line-height: 1.2;
 }
 
-/* Naslov i podnaslov iste veličine kao u Notes listi */
-.note-view-header h1,
-.note-view-subtitle {
+.note-view-header h1 {
   margin: 0;
-  font-size: var(--text-display);
+  font-size: var(--text-heading);
   font-weight: var(--font-weight);
-  line-height: var(--leading-display);
+  line-height: 1.05;
   letter-spacing: 0;
   text-wrap: pretty;
 }
 
 .note-view-subtitle {
-  color: var(--muted);
-}
-
-/* Tekući tekst je isti kao na ostatku weba (veličina i prored iz :root) */
-.note-view-body {
-  gap: 1em;
-  max-width: none;
-  padding: 0;
-  font-size: var(--font-size);
-  line-height: var(--base-line-height);
+  margin: 0.6em 0 0;
+  color: var(--muted-soft);
+  font-size: var(--text-body);
+  line-height: 1.25;
+  text-wrap: pretty;
 }
 
 .note-view-body figure {
@@ -3387,21 +2598,26 @@ html.has-project-overlay body {
 }
 
 .note-view-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: var(--space-label);
+  display: grid;
+  justify-items: start;
+  gap: 12px;
   border-top: 1px solid var(--page-bg);
-  padding-top: var(--space-label);
+  padding-top: 16px;
   color: var(--muted);
+  font-size: var(--text-small);
 }
 
-html.has-note-overlay .navigation-stack.is-loaded,
-html.has-site-overlay .navigation-stack.is-loaded {
-  transform: translateX(-50%) translateY(calc(100% + 40px)) scale(var(--switch-scale));
-  pointer-events: none;
+@media (max-width: 920px) {
+  .note-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .note-panel {
+    position: static;
+    height: auto;
+    overflow: visible;
+    gap: var(--space-label);
+  }
 }
 
 /* ───────── Okrugli gumb s ikonom: "+" u Notes listi i "×" overlaya ───────── */
@@ -3427,9 +2643,7 @@ html.has-site-overlay .navigation-stack.is-loaded {
 button.icon-button:hover,
 button.icon-button:focus-visible,
 a.icon-button:hover,
-a.icon-button:focus-visible,
-.note-summary:hover .icon-button,
-.note-summary:focus-visible .icon-button {
+a.icon-button:focus-visible {
   background: var(--ink);
   color: var(--bg);
 }
@@ -3438,7 +2652,6 @@ button.icon-button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
-
 
 /* ───────── Vanjska stranica u overlayu (iframe) ───────── */
 /* Jedan bijeli box preko cijelog ekrana; traka s nazivom stoji u visini gumba × i expand. */
@@ -3502,5 +2715,282 @@ button.icon-button:focus-visible {
 
   .site-view-domain {
     display: none;
+  }
+}
+
+/* ───────── Stranica projekta: ljepljiva kartica lijevo, slike desno ───────── */
+/* Lijevo bijela kartica s naslovom i sekcijama; tekst aktivne sekcije je otvoren, ostale su
+   prigušene. Desno slike, podijeljene po sekcijama; dok se skrola, kartica prati sekciju. */
+.project-split {
+  --split-gap: calc(var(--work-grid-gap) * 2);
+  --panel-top: calc(var(--header-h) + var(--header-gap));
+  gap: var(--split-gap);
+}
+
+/* Kartica i slike imaju svoj omotač, da se kartica lijepi samo uz slike, a ne preko See more */
+.project-split-body {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--split-gap);
+}
+
+.project-panel {
+  position: sticky;
+  top: var(--panel-sticky-top, var(--panel-top));
+  display: flex;
+  flex-direction: column;
+  gap: clamp(32px, 4vw, 64px);
+  height: calc(100dvh - var(--panel-top) - 16px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-radius: var(--radius-box);
+  padding: clamp(20px, 1.8vw, 32px);
+  background: var(--bg);
+}
+
+.project-panel::-webkit-scrollbar {
+  display: none;
+}
+
+.project-split #project-title {
+  font-size: var(--text-heading);
+  line-height: 1.05;
+}
+
+.project-split .project-lede {
+  max-width: none;
+  margin-top: 0.6em;
+  font-size: var(--text-body);
+  line-height: 1.25;
+}
+
+/* Popis sekcija: oznaka s narančastim znakom, ispod tekst koji se otvara */
+.panel-sections {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  border: 0;
+  padding: 8px 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  transition: color 300ms ease;
+}
+
+.panel-section:not(.is-active) .panel-label {
+  color: var(--muted-soft);
+}
+
+.panel-section:not(.is-active) .panel-label:hover,
+.panel-section:not(.is-active) .panel-label:focus-visible {
+  color: var(--ink);
+}
+
+/* Svaka sekcija ima svoj oblik znaka; neaktivni su blijedi */
+.panel-mark {
+  flex-shrink: 0;
+  width: 0.85em;
+  height: 0.85em;
+  background: var(--accent);
+  transition: opacity 300ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel-mark--0 { border-radius: 50%; }
+.panel-mark--1 { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.panel-mark--2 { border-radius: 2px; transform: rotate(12deg); }
+.panel-mark--3 { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+
+.panel-section:not(.is-active) .panel-mark {
+  opacity: 0.4;
+  transform: scale(0.85);
+}
+
+.panel-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel-section.is-active .panel-body {
+  grid-template-rows: 1fr;
+}
+
+.panel-body-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.panel-section.is-active .panel-body-inner {
+  padding-bottom: clamp(20px, 2vw, 32px);
+  opacity: 1;
+  transition-delay: 160ms;
+}
+
+.panel-body-inner p,
+.stream-text p {
+  margin: 0 0 0.6em;
+  font-size: clamp(18px, 1.45vw, 26px);
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+
+.panel-body-inner h3,
+.stream-text h3,
+.panel-meta dt {
+  margin: 1.2em 0 0.3em;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight);
+  line-height: 1.2;
+}
+
+.panel-body-inner h3:first-child,
+.stream-text .panel-label + h3 {
+  margin-top: 0.4em;
+}
+
+.panel-meta {
+  display: grid;
+  gap: 0;
+  margin: 1.4em 0 0;
+  border-top: 1px solid var(--page-bg);
+  padding-top: 0.4em;
+}
+
+.panel-meta dd {
+  margin: 0;
+  line-height: 1.3;
+}
+
+/* Desna strana: slike po sekcijama, bez bijelih boxeva */
+.project-stream {
+  display: grid;
+  gap: var(--split-gap);
+  min-width: 0;
+}
+
+.project-view .project-stream .project-section {
+  display: grid;
+  gap: var(--split-gap);
+  border-radius: 0;
+  padding: 0;
+  background: none;
+  scroll-margin-top: var(--panel-top);
+}
+
+.project-stream .gallery-row {
+  gap: var(--split-gap);
+}
+
+.project-view .project-stream .project-section > img,
+.project-view .project-stream .project-section > video,
+.project-view .project-stream .gallery-row > img,
+.project-view .project-stream .gallery-row > video {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-box);
+  background: var(--panel);
+}
+
+.project-stream .gallery-main {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.project-stream .gallery-row img,
+.project-stream .gallery-row video {
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.project-view .project-stream .project-testimonials {
+  margin-top: 0;
+  gap: var(--split-gap);
+}
+
+.project-view .project-stream .project-testimonial {
+  border-radius: var(--radius-box);
+  background: var(--bg);
+}
+
+/* Tekst uz slike treba samo na mobitelu, gdje nema ljepljive kartice */
+.stream-text {
+  display: none;
+}
+
+/* U overlayu se sticky računa od paddinga scrollera, pa se on oduzima */
+.project-overlay .project-split {
+  --panel-top: 16px;
+  --panel-sticky-top: calc(var(--panel-top) - var(--frame));
+}
+
+/* Overlay počinje razmakom od var(--frame), pa je kartica toliko niža da odmah stane cijela */
+.project-overlay .project-panel {
+  height: calc(100dvh - var(--frame) - 16px);
+}
+
+.project-split .project-more {
+  margin-top: var(--box-gap);
+  border-radius: 0;
+  padding: 0;
+  background: none;
+}
+
+.project-view.project-split #project-more-title {
+  margin: 0 0 clamp(24px, 3vw, 40px);
+  color: var(--ink);
+  font-size: var(--text-heading);
+  line-height: 1;
+}
+
+@media (max-width: 920px) {
+  .project-split-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .project-panel {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+
+  .panel-sections {
+    display: none;
+  }
+
+  .stream-text {
+    display: block;
+    border-radius: var(--radius-box);
+    padding: var(--box-pad);
+    background: var(--bg);
+  }
+
+  .stream-text .panel-label {
+    padding-top: 0;
+    color: var(--ink);
+  }
+
+  .project-stream .gallery-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-body,
+  .panel-body-inner,
+  .panel-mark {
+    transition: none;
   }
 }

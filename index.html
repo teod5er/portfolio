@@ -15,14 +15,22 @@
       name="description"
       content="Teo Peter is a graphic engineer crafting digital products, brandings & visual assets. Available in Zagreb, Croatia & Remote."
     />
-    <link rel="stylesheet" href="styles.css?v=filters-static" />
+    <link rel="stylesheet" href="styles.css?v=audit-3" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
   </head>
   <body>
+    <header class="site-header">
+      <div class="site-header-bar">
+        <a class="site-logo" href="index.html#cv">Teo Peter</a>
+        <nav class="site-nav" aria-label="Glavna navigacija">
+          <a href="index.html#projects" data-nav="work">Work</a>
+          <a href="index.html#blog" data-nav="notes">Notes</a>
+          <a href="index.html#about" data-nav="about">About</a>
+        </nav>
+        <a class="site-cta" href="mailto:teo_peter@outlook.com">Contact</a>
+      </div>
+    </header>
     <div class="site-shell">
-      <header class="site-header" aria-label="Glavno zaglavlje">
-        
-      </header>
 
       <main id="app" tabindex="-1"></main>
 
@@ -40,23 +48,6 @@
       </footer>
     </div>
 
-    <div class="navigation-stack">
-      <nav class="category-bar work-filters" aria-label="Kategorije radova">
-        <button type="button" data-category="All">All</button>
-        <button type="button" data-category="Web">Web</button>
-        <button type="button" data-category="App">App</button>
-        <button type="button" data-category="Publishing">Publishing</button>
-      </nav>
-
-      <nav class="bottom-switch" aria-label="Navigacija portfolija">
-        <div class="switch-core" role="group" aria-label="Portfolio sections">
-          <button class="switch-button" type="button" data-view="cv">About</button>
-          <button class="switch-button" type="button" data-view="projects">Work</button>
-        </div>
-        <button class="switch-button" type="button" data-view="blog">Notes</button>
-      </nav>
-    </div>
-
-    <script src="script.js?v=filters-static"></script>
+    <script src="script.js?v=audit-3"></script>
   </body>
 </html>
