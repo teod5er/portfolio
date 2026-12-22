@@ -59,7 +59,9 @@
   .intro .foot nav { display: flex; flex-direction: column; }
 
   /* carousel: items positioned by JS, all bottom-aligned, the next one grows as it arrives */
+  .scroller { display: none; }  /* mobile only: gives the page its scroll length */
   .stage { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; transform-origin: right bottom; }
+  @media (max-width: 760px) { .stage { transform-origin: left bottom; } }
   .item {
     position: absolute; left: 0; top: 0;
     padding: var(--pad);
@@ -73,6 +75,9 @@
   .card .meta-foot { position: absolute; left: var(--pad); bottom: var(--pad); }
   .title { font-weight: 900; }   /* titles: Black */
   .xl { display: block; font-size: var(--fs-xl); line-height: .92; letter-spacing: -0.035em; margin-bottom: .15em; }
+  /* scrolling back: the words drop out of their masks first, then the text is hidden */
+  .card .meta { transition: visibility 0s linear .22s; }
+  .card.show-title .meta { transition: none; }
   .card:not(.show-title) .meta { visibility: hidden; }
   .card .media {
     position: absolute; inset: max(16%, calc(var(--fs) * 1.1 + var(--pad) * 3)) 8% max(12%, calc(var(--fs-s) * 2.5 + var(--pad) * 3)) 8%;  /* never under the title or the category line */
@@ -133,10 +138,13 @@
   .index-row {
     /* titles at the display size get the room; the small columns sit narrow on the right */
     display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--fs-s) * 14) calc(var(--fs-s) * 2.5); column-gap: var(--pad); align-items: baseline;
-    padding: .12em 0 .16em; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    padding: .3em 0 .34em; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
   }
   .index-head { padding-bottom: .5em; }
   .index-row:last-child { border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+  /* the rules between rows fade in only once every word of the list has landed */
+  .index-row { transition: border-color .5s; }
+  .index-list:not(.lines) .index-row { border-color: transparent; }
   .index-row .year { text-align: right; }
   .index-row .client { white-space: nowrap; }
   .index-head { border-top: 0; }
@@ -204,26 +212,17 @@
     :root { --fs: 28px; --fs-s: 15px; --fs-xl: 52px; --pad: 16px; }
     body { overflow: auto; }
 
-    /* the switch sits at the top of the page and scrolls away (it stays put over the index) */
-    .view-switch { position: absolute; }
-    body.is-index .view-switch { position: fixed; }
-
-    /* intro: clear of the switch, links at the bottom of the first screen */
-    .intro { position: relative; width: 100%; height: auto; min-height: 80svh; padding-top: calc(var(--fs-s) * 1.25 + var(--pad) * 2); }
-
-    /* cards: tall portrait frames (4:5): title on top, the work centred in the middle, category · client and year at the bottom */
-    .stage { position: static; overflow: visible; pointer-events: auto; }
-    .item { position: relative; transform: none !important; width: 100% !important; height: auto !important; aspect-ratio: 4 / 5; }
-    .card .meta { visibility: visible !important; white-space: normal; }
-    .card .aw > span { transform: none; }
-    .card .media { position: relative; inset: auto; flex: 1; min-height: 0; margin: calc(var(--pad) * 1.5) 0; gap: var(--pad); }
-    .card .media img, .card .media video { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
-    .card .media.pair img { max-width: calc(50% - var(--pad) / 2); }
-    .card .media.wide img, .card .media.wide video { width: 100%; height: auto; max-height: 100%; }
-    .card .meta-foot { position: static; }
-
+    /* the carousel runs top to bottom: the intro is pinned at the top, the works rise from the bottom over it,
+       growing as they near the top; the page scrolls natively over an invisible spacer */
+    /* the hero text starts on the same line as the switch, and stops short of it */
+    .intro { width: 100%; height: 58svh; padding-right: calc(var(--fs-s) * 6.5 + var(--pad) * 2); }
+    .scroller { display: block; position: relative; }
+    .scroller i { position: absolute; left: 0; height: 1px; width: 1px; scroll-snap-align: start; }
+    html { scroll-snap-type: y mandatory; }
+    .card .meta { white-space: normal; }
+    .card .meta:not(.meta-foot) { max-width: calc(100vw - var(--fs-s) * 6.5 - var(--pad) * 3); }  /* titles stop short of the switch; narrower cards are unaffected */
     /* about: from the top, no forced height */
-    .outro { min-height: 0; padding-top: calc(var(--pad) * 3); padding-bottom: calc(var(--pad) * 4); }
+    .outro { padding-top: calc(var(--pad) * 3); padding-bottom: calc(var(--pad) * 4); }
     .about-meta { grid-template-columns: 1fr; gap: 1.2em; }
 
     /* index: title and year */
@@ -245,7 +244,9 @@
   .aw > span { display: inline-block; transform: translateY(110%); }
   .a-in .aw > span { animation: rise .6s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
   @keyframes rise { to { transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .aw > span { transform: none; } .a-in .aw > span { animation: none; } }
+  .a-out .aw > span { transform: none; animation: drop .2s cubic-bezier(.5,0,.8,.3) forwards; animation-delay: var(--d, 0ms); }
+  @keyframes drop { from { transform: none; } to { transform: translateY(110%); } }
+  @media (prefers-reduced-motion: reduce) { .aw > span { transform: none; } .a-in .aw > span, .a-out .aw > span { animation: none; } }
 </style>
 </head>
 <body>
@@ -263,6 +264,7 @@
 </section>
 
 <main class="stage" id="stage" aria-label="Work"></main>
+<div class="scroller" id="scroller" aria-hidden="true"></div>
 
 <nav class="view-switch small" aria-label="View">
   <button type="button" data-view="work" aria-pressed="true">Work</button>
@@ -517,67 +519,111 @@ function animateText(root, delay = 0) {
   const words = root.querySelectorAll(".aw > span");
   const step = Math.min(55, 1600 / Math.max(1, words.length - 1));
   words.forEach((w, i) => w.style.setProperty("--d", Math.round(delay + i * step) + "ms"));
-  root.classList.remove("a-in");
+  root.classList.remove("a-in", "a-out");
   void root.offsetWidth; // restart
   root.classList.add("a-in");
   return delay + (words.length - 1) * step + 600; // ms until the last word is in place
 }
-const resetText = root => root.classList.remove("a-in");
+const resetText = root => root.classList.remove("a-in", "a-out");
+// the way out: all words drop together, quicker than they came in
+function hideText(root) {
+  if (!root.classList.contains("a-in")) return;
+  root.querySelectorAll(".aw > span").forEach(w => w.style.setProperty("--d", "0ms"));
+  root.classList.replace("a-in", "a-out");
+}
 
 /* ---------- carousel ---------- */
-// Items are laid out left to right, bottom-aligned. An item is full size once its left edge
-// reaches the intro column; further right it is smaller, so the next work grows as it arrives.
+// Desktop: items run left to right, bottom-aligned; one is full size once its left edge reaches the
+// left of the screen, and smaller further right, so the next work grows as it arrives.
+// Mobile: the same, turned on its side: items run top to bottom, left-aligned, and grow as they rise.
 const desktop = matchMedia("(min-width: 761px)");
 const items = [...stage.querySelectorAll(".item")];
 const isOutro = items.map(el => el.classList.contains("outro")); // the About panel never shrinks
+const scroller = document.getElementById("scroller");
 const MIN_SCALE = 0.25;
-let W, H, introW, full = [], maxS = 0;
+let W, H, vert, along, across, introL, full = [], maxS = 0;
 let S = 0, target = 0, raf = 0, gap0 = 0;
 
 function measure() {
-  W = innerWidth; H = innerHeight;
-  introW = Math.max(380, W * 0.54);
-  full = items.map((el, i) => isOutro[i] ? introW : W * 0.9);
-  // scrolled to the end when the last item sits flush with the right edge
-  let lo = 0, hi = introW + full.reduce((a, b) => a + b, 0) + W;
-  for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; lastRightEdge(mid) > W ? lo = mid : hi = mid; }
+  W = innerWidth; H = innerHeight; vert = !desktop.matches;
+  along = vert ? H : W;     // the direction the works travel
+  across = vert ? W : H;    // full size the other way
+  introL = vert ? H * 0.58 : Math.max(380, W * 0.54);
+  full = items.map((el, i) => {
+    if (!vert) return isOutro[i] ? introL : W * 0.9;
+    if (!isOutro[i]) return W * 1.25;                         // portrait 4:5
+    el.style.width = W + "px"; el.style.height = "auto";      // About: as tall as its text
+    return Math.max(H * 0.6, el.offsetHeight);
+  });
+  // scrolled to the end when the last item sits flush with the far edge
+  let lo = 0, hi = introL + full.reduce((a, b) => a + b, 0) + along;
+  for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; lastEdge(mid) > along ? lo = mid : hi = mid; }
   maxS = lo;
-  target = Math.min(target, maxS); S = Math.min(S, maxS);
-  gap0 = Math.max(0, W - (introW + full[0] * scaleAt(introW)));
+  if (vert) { scroller.style.height = maxS + H + "px"; S = target = Math.min(scrollY, maxS); }
+  else { scroller.style.height = ""; target = Math.min(target, maxS); S = Math.min(S, maxS); }
+  gap0 = Math.max(0, along - (introL + full[0] * scaleAt(introL)));
+  // mobile: the intro reaches down to the first work, so its links sit right above it
+  document.getElementById("intro").style.height = vert ? introL + gap0 + "px" : "";
+  if (vert) snapPoints(); else scroller.innerHTML = "";
   render();
 }
 
-// full size only at the left edge of the screen, smaller the further right it is,
+// full size only at the start edge of the screen, smaller the further along it is,
 // so every work, the first one included, grows as it slides in
 function scaleAt(x) {
   if (x <= 0) return 1;
-  return 1 - (1 - MIN_SCALE) * Math.min(1, x / (W * 0.75));
+  if (vert) {
+    // mobile: sized so that, at rest, exactly two works fill the screen: the main one at full width,
+    // the next one below it, just big enough to reach the bottom edge
+    const L = W * 1.25, k1 = Math.max(MIN_SCALE, (H - L) / L);
+    return Math.max(MIN_SCALE, 1 - (1 - k1) * x / L);
+  }
+  return 1 - (1 - MIN_SCALE) * Math.min(1, x / (along * 0.75));
 }
-function lastRightEdge(s) {
-  let x = introW - s;
+// where the page comes to rest on mobile: the top, each work at the top of the screen, and the end
+function snapPoints() {
+  const topAt = (i, s) => {
+    let x = introL - s + gap0 * Math.max(0, 1 - s / introL);
+    for (let j = 0; j < i; j++) x += full[j] * (isOutro[j] ? 1 : scaleAt(x));
+    return x;
+  };
+  const pts = [0];
+  items.forEach((el, i) => {
+    if (isOutro[i]) return;
+    let lo = 0, hi = maxS;
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; topAt(i, mid) > 0 ? lo = mid : hi = mid; }
+    pts.push(lo);
+  });
+  pts.push(maxS);
+  scroller.innerHTML = pts.map(y => `<i style="top:${Math.round(y)}px"></i>`).join("");
+}
+function lastEdge(s) {
+  let x = introL - s;
   for (let i = 0; i < full.length; i++) x += full[i] * (isOutro[i] ? 1 : scaleAt(x));
   return x;
 }
 
 function render() {
-  if (!desktop.matches) { items.forEach(el => { el.style.width = el.style.height = el.style.transform = ""; }); return; }
-  // on the landing view the first work sits flush with the right edge (and the next one is
+  // on the landing view the first work sits flush with the far edge (and the next one is
   // off-screen); this offset fades out as you start scrolling
-  const off = gap0 * Math.max(0, 1 - S / introW);
-  let x = introW - S;
+  const off = gap0 * Math.max(0, 1 - S / introL);
+  let x = introL - S;
   items.forEach((el, i) => {
     const k = isOutro[i] ? 1 : scaleAt(x);
-    const w = full[i] * k, h = H * k;
+    const len = full[i] * k, cross = (vert && isOutro[i] ? W : across * k);
+    const w = vert ? cross : len, h = vert ? len : cross;
     el.style.width = w + "px";
     el.style.height = h + "px";
-    el.style.transform = `translate3d(${x + off}px, ${H - h}px, 0)`;
-    const show = k >= 0.5; // title appears once the work is half the screen tall
+    el.style.transform = vert
+      ? `translate3d(0, ${x + off}px, 0)`
+      : `translate3d(${x + off}px, ${H - h}px, 0)`;
+    const show = k >= 0.5; // title appears once the work is half size
     if (show !== el.classList.contains("show-title")) {
       el.classList.toggle("show-title", show);
-      el.querySelectorAll(".meta").forEach(meta => show ? animateText(meta) : resetText(meta));
+      el.querySelectorAll(".meta").forEach(meta => show ? animateText(meta) : hideText(meta));
     }
-    if (isOutro[i] && !el.dataset.seen && x < W * 0.85) { el.dataset.seen = "1"; animateText(el); }
-    x += w;
+    if (isOutro[i] && !el.dataset.seen && x < along * 0.85) { el.dataset.seen = "1"; animateText(el); }
+    x += len;
   });
 }
 
@@ -591,6 +637,12 @@ function go(to) {
   target = Math.max(0, Math.min(maxS, to));
   if (!raf) raf = requestAnimationFrame(tick);
 }
+// mobile: the page scrolls natively (with its momentum); the carousel just follows it
+let sRaf = 0;
+addEventListener("scroll", () => {
+  if (!vert || sRaf) return;
+  sRaf = requestAnimationFrame(() => { sRaf = 0; S = target = Math.max(0, Math.min(maxS, scrollY)); render(); });
+}, { passive: true });
 
 addEventListener("wheel", e => {
   if (!desktop.matches || detail.classList.contains("open") || indexOpen()) return;
@@ -627,7 +679,7 @@ measure();
 stage.querySelectorAll(".card:first-of-type img").forEach(img => img.loading = "eager");
 const introDone = animateText(document.getElementById("intro"), 150);
 // while the intro text is still landing, the first work grows out of the bottom-right corner
-if (desktop.matches && !location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (!location.hash && !scrollY && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   stage.animate(
     [{ transform: "scale(0)" }, { transform: "scale(1)" }],
     { duration: 900, delay: Math.round(introDone * 0.45), easing: "cubic-bezier(.7,0,.2,1)", fill: "backwards" }
@@ -722,7 +774,13 @@ function setView(view) {
     dd.querySelector(".dd-label").textContent = "All projects";
     indexEl.querySelectorAll(".index-row[data-slug]").forEach(row => { row.hidden = false; });
   }
-  if (toIndex) { const col = indexEl.querySelector(".index-col"); col.scrollTop = col.scrollHeight; animateText(indexEl.querySelector(".index-list")); }
+  if (toIndex) {
+    const col = indexEl.querySelector(".index-col"), list = indexEl.querySelector(".index-list");
+    col.scrollTop = col.scrollHeight;
+    list.classList.remove("lines");
+    clearTimeout(list._lines);
+    list._lines = setTimeout(() => list.classList.add("lines"), animateText(list));
+  }
 }
 document.querySelector(".view-switch").addEventListener("click", e => {
   const b = e.target.closest("[data-view]");
