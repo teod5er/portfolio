@@ -22,6 +22,8 @@
     --grey: 38%;   /* soft grey: share of the text colour, works on every background */
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* motion: one calm ease-out for things arriving, one soft in-out for panels; nothing snaps */
+  :root { --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-panel: cubic-bezier(.65, 0, .25, 1); --panel: .8s; }
   /* no visible scrollbars anywhere; scrolling still works */
   * { scrollbar-width: none; }
   *::-webkit-scrollbar { display: none; }
@@ -74,9 +76,10 @@
   /* category · year, pinned to the bottom-left corner */
   .card .meta-foot { position: absolute; left: var(--pad); bottom: var(--pad); }
   .title { font-weight: 900; }   /* titles: Black */
+  .card .meta .title { font-size: .72em; }  /* card titles: the same size as the index titles */
   .xl { display: block; font-size: var(--fs-xl); line-height: .92; letter-spacing: -0.035em; margin-bottom: .15em; }
   /* scrolling back: the words drop out of their masks first, then the text is hidden */
-  .card .meta { transition: visibility 0s linear .22s; }
+  .card .meta { transition: visibility 0s linear var(--out, .28s); }
   .card.show-title .meta { transition: none; }
   .card:not(.show-title) .meta { visibility: hidden; }
   .card .media {
@@ -96,7 +99,7 @@
   /* About: big title and the details, from the top-left */
   .outro { background: var(--paper); justify-content: flex-start; }  /* About reads from the top-left */
   /* details: four blocks in a 2 × 2 grid, grey label on top */
-  .about-meta { margin-top: 2em; max-width: 36em; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6em 1.5em; }
+  .about-meta { margin-top: 2em; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6em 1.5em; }
   .about-meta h3 { margin-bottom: .25em; }
   .about-meta a { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }
 
@@ -123,7 +126,7 @@
   /* the "Projects" column heading is the category filter: a small drop-down */
   .index-dd { position: relative; }
   .index-dd > button { color: var(--ink); display: inline-flex; align-items: center; gap: .4em; }
-  .index-dd .chev { width: .6em; height: .6em; transition: transform .2s; }
+  .index-dd .chev { width: .6em; height: .6em; transition: transform .35s var(--ease-out); }
   .index-dd.open .chev { transform: rotate(180deg); }
   .index-dd ul {
     position: absolute; left: 0; bottom: calc(100% + .5em); z-index: 2; list-style: none;  /* opens upward, into the empty space above the list */
@@ -141,7 +144,7 @@
     padding: .3em 0 .34em; position: relative;
   }
   .index-head { padding-bottom: .5em; }
-  /* the rules between rows: each one draws in from the left, row by row, once that row's words have landed */
+  /* the rules between rows: each one draws in from the left together with its row's words */
   .index-row::before, .index-row:last-child::after {
     content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
     background: color-mix(in srgb, var(--ink) 12%, transparent);
@@ -150,7 +153,7 @@
   .index-row:last-child::after { top: auto; bottom: 0; }
   .index-head::before { display: none; }
   .index-list.lines .index-row::before, .index-list.lines .index-row:last-child::after {
-    transform: none; transition: transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--ld, 0ms);
+    transform: none; transition: transform 1s var(--ease-out); transition-delay: var(--ld, 0ms);
   }
   .index-row .year { text-align: right; }
   .index-row .title { font-size: .72em; }
@@ -158,9 +161,9 @@
   .index-head { border-top: 0; }
   .index-row[data-open], .index-row[data-href] { cursor: pointer; }
   /* hovering a row: the others ease to grey (and back) instead of switching at once */
-  .index-row:not(.index-head) { color: var(--ink); transition: color .45s cubic-bezier(.2,.7,.2,1); }
+  .index-row:not(.index-head) { color: var(--ink); transition: color .6s var(--ease-out); }
   .index-list:hover .index-row:not(.index-head):not(:hover) { color: color-mix(in srgb, var(--ink) var(--grey), transparent); }
-  .index-list:hover .index-row:not(.index-head):hover { transition-duration: .2s; }
+  .index-list:hover .index-row:not(.index-head):hover { transition-duration: .3s; }
   .index-row.soon { color: color-mix(in srgb, currentColor var(--grey), transparent); cursor: default; }
   /* floating preview: follows the cursor, never catches it */
   .index-preview {
@@ -177,10 +180,10 @@
     overflow-y: auto;
     transform: translateY(100%);
     /* hide only after the slide down has finished, so closing animates too */
-    transition: transform .55s cubic-bezier(.7,0,.2,1), visibility 0s linear .55s;
+    transition: transform var(--panel) var(--ease-panel), visibility 0s linear var(--panel);
     visibility: hidden;
   }
-  .detail.open { transform: none; visibility: visible; transition: transform .55s cubic-bezier(.7,0,.2,1), visibility 0s; }
+  .detail.open { transform: none; visibility: visible; transition: transform var(--panel) var(--ease-panel), visibility 0s; }
   /* close: the word "Close", exactly where the Work / Index switch sits on the landing page.
      It lives outside the panel (a fixed element inside a moving, scrolling panel would move with it)
      and slides in and out on the same curve */
@@ -188,10 +191,10 @@
     position: fixed; top: var(--pad); right: var(--pad); z-index: 11;
     color: var(--fg, #fff);
     transform: translateY(100vh);
-    transition: transform .55s cubic-bezier(.7,0,.2,1), visibility 0s linear .55s;
+    transition: transform var(--panel) var(--ease-panel), visibility 0s linear var(--panel);
     visibility: hidden;
   }
-  .detail-close.open { transform: none; visibility: visible; transition: transform .55s cubic-bezier(.7,0,.2,1), visibility 0s; }
+  .detail-close.open { transform: none; visibility: visible; transition: transform var(--panel) var(--ease-panel), visibility 0s; }
   .detail-close:hover { opacity: .55; }
   .detail-close svg { display: block; width: calc(var(--fs-s) * 1.1); height: calc(var(--fs-s) * 1.1); }
   /* project page hero mirrors the landing page: the name and one grey sentence top-left in the
@@ -226,12 +229,15 @@
     /* the carousel runs top to bottom: the intro is pinned at the top, the works rise from the bottom over it,
        growing as they near the top; the page scrolls natively over an invisible spacer */
     /* the hero text starts on the same line as the switch, and stops short of it */
-    .intro { width: 100%; height: 58svh; padding-right: calc(var(--fs-s) * 6.5 + var(--pad) * 2); }
+    .intro { width: 100%; height: 58svh; }
+    .intro p:first-child::before { content: ""; float: right; width: calc(var(--fs-s) * 6.5 + var(--pad)); height: 1em; }  /* only the first line steps aside for the switch */
     .scroller { display: block; position: relative; }
     .scroller i { position: absolute; left: 0; height: 1px; width: 1px; scroll-snap-align: start; }
     html { scroll-snap-type: y mandatory; }
     .card .meta { white-space: normal; }
-    .card .meta:not(.meta-foot) { max-width: calc(100vw - var(--fs-s) * 6.5 - var(--pad) * 3); }  /* titles stop short of the switch; narrower cards are unaffected */
+    .card .meta:not(.meta-foot) { font-size: 18px; line-height: 1.15; }
+    .card .meta .title { font-size: 1em; }  /* card titles a step under the hero text */
+    .card .meta:not(.meta-foot)::before { content: ""; float: right; width: calc(var(--fs-s) * 6.5); height: 1em; }  /* only the first line steps aside for the switch */
     /* about: from the top, no forced height */
     .outro { padding-top: calc(var(--pad) * 3); padding-bottom: calc(var(--pad) * 4); }
     .about-meta { grid-template-columns: 1fr; gap: 1.2em; }
@@ -253,9 +259,9 @@
   /* text animation: each word rises out of its own mask, one after another (no fading) */
   .aw { display: inline-block; vertical-align: top; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
   .aw > span { display: inline-block; transform: translateY(110%); }
-  .a-in .aw > span { animation: rise .6s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
+  .a-in .aw > span { animation: rise .9s var(--ease-out) forwards; animation-delay: var(--d, 0ms); }
   @keyframes rise { to { transform: none; } }
-  .a-out .aw > span { transform: none; animation: drop .2s cubic-bezier(.5,0,.8,.3) forwards; animation-delay: var(--d, 0ms); }
+  .a-out .aw > span { transform: none; animation: drop var(--out, .28s) cubic-bezier(.5,0,.75,0) forwards; animation-delay: var(--d, 0ms); }
   @keyframes drop { from { transform: none; } to { transform: translateY(110%); } }
   @media (prefers-reduced-motion: reduce) { .aw > span { transform: none; } .a-in .aw > span, .a-out .aw > span { animation: none; } }
 </style>
@@ -528,17 +534,18 @@ function animateText(root, delay = 0) {
   splitWords(root);
   // every word gets its own step; long texts use a shorter step so the whole block still lands within ~1.6s
   const words = root.querySelectorAll(".aw > span");
-  const step = Math.min(55, 1600 / Math.max(1, words.length - 1));
+  const step = Math.min(70, 1900 / Math.max(1, words.length - 1));
   words.forEach((w, i) => w.style.setProperty("--d", Math.round(delay + i * step) + "ms"));
   root.classList.remove("a-in", "a-out");
   void root.offsetWidth; // restart
   root.classList.add("a-in");
-  return delay + (words.length - 1) * step + 600; // ms until the last word is in place
+  return delay + (words.length - 1) * step + 900; // ms until the last word is in place
 }
 const resetText = root => root.classList.remove("a-in", "a-out");
 // the way out: all words drop together, quicker than they came in
-function hideText(root) {
+function hideText(root, ms = 280) {
   if (!root.classList.contains("a-in")) return;
+  root.style.setProperty("--out", ms + "ms");
   root.querySelectorAll(".aw > span").forEach(w => w.style.setProperty("--d", "0ms"));
   root.classList.replace("a-in", "a-out");
 }
@@ -564,7 +571,7 @@ function measure() {
   introL = vert ? H * 0.58 : Math.max(380, W * 0.54);
   full = items.map((el, i) => {
     if (!vert) return isOutro[i] ? introL : W * 0.9;
-    if (!isOutro[i]) return W * 1.25;                         // portrait 4:5
+    if (!isOutro[i]) return H * 0.8;                          // tall: 80% of the screen
     el.style.width = W + "px"; el.style.height = "auto";      // About: as tall as its text
     return Math.max(H * 0.6, el.offsetHeight);
   });
@@ -589,7 +596,7 @@ function scaleAt(x) {
   if (vert) {
     // mobile: sized so that, at rest, exactly two works fill the screen: the main one at full width,
     // the next one below it, just big enough to reach the bottom edge
-    const L = W * 1.25, k1 = Math.max(MIN_SCALE, (H - L) / L);
+    const L = H * 0.8, k1 = Math.max(MIN_SCALE, (H - L) / L);
     return Math.max(MIN_SCALE, 1 - (1 - k1) * x / L);
   }
   return 1 - (1 - MIN_SCALE) * Math.min(1, x / (along * 0.75));
@@ -617,7 +624,11 @@ function lastEdge(s) {
   return x;
 }
 
+let lastRS = 0;
 function render() {
+  // the faster the scroll, the quicker the text leaves (from 0.28s down to 0.08s)
+  const v = Math.abs(S - lastRS); lastRS = S;
+  const outMs = Math.round(Math.max(80, 280 - v * 7));
   // on the landing view the first work sits flush with the far edge (and the next one is
   // off-screen); this offset fades out as you start scrolling
   const off = gap0 * Math.max(0, 1 - S / introL);
@@ -636,10 +647,10 @@ function render() {
     if (el._w !== ws) el.style.width = el._w = ws;
     if (el._h !== hs) el.style.height = el._h = hs;
     if (el._t !== ts) el.style.transform = el._t = ts;
-    const show = k >= 0.5; // title appears once the work is half size
+    const show = k >= (vert ? 0.92 : 0.5); // title appears once the work is half size (on mobile: nearly full)
     if (show !== el.classList.contains("show-title")) {
       el.classList.toggle("show-title", show);
-      el.querySelectorAll(".meta").forEach(meta => show ? animateText(meta) : hideText(meta));
+      el.querySelectorAll(".meta").forEach(meta => show ? animateText(meta) : hideText(meta, outMs));
     }
     if (isOutro[i] && !el.dataset.seen && x < along * 0.85) { el.dataset.seen = "1"; animateText(el); }
     x += len;
@@ -651,7 +662,7 @@ let lastT = 0;
 function tick(t) {
   const dt = Math.min(64, lastT ? t - lastT : 16.7);
   lastT = t;
-  S += (target - S) * (1 - Math.pow(1 - 0.085, dt / 16.7));
+  S += (target - S) * (1 - Math.pow(1 - 0.07, dt / 16.7));
   if (Math.abs(target - S) < 0.15) S = target;
   render();
   if (S === target) { raf = 0; lastT = 0; } else raf = requestAnimationFrame(tick);
@@ -708,7 +719,7 @@ const introDone = animateText(document.getElementById("intro"), 150);
 if (!location.hash && !scrollY && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   stage.animate(
     [{ transform: "scale(0)" }, { transform: "scale(1)" }],
-    { duration: 900, delay: Math.round(introDone * 0.45), easing: "cubic-bezier(.7,0,.2,1)", fill: "backwards" }
+    { duration: 1300, delay: Math.round(introDone * 0.4), easing: "cubic-bezier(.65,0,.25,1)", fill: "backwards" }
   );
 }
 
@@ -741,7 +752,7 @@ indexEl.innerHTML = `<div class="index-col">
 const preview = indexEl.querySelector(".index-preview");
 let px = 0, py = 0, mx = 0, my = 0, pRaf = 0;
 function placePreview() {
-  px += (mx - px) * 0.2; py += (my - py) * 0.2;
+  px += (mx - px) * 0.13; py += (my - py) * 0.13;
   const w = preview.offsetWidth, h = preview.offsetHeight, gap = 24;
   // to the right of the cursor, or to the left near the right edge; vertically centred, kept on screen
   const x = px + gap + w > innerWidth ? px - gap - w : px + gap;
@@ -805,11 +816,11 @@ function setView(view) {
     col.scrollTop = col.scrollHeight;
     list.classList.remove("lines");
     animateText(list);
-    // each row's rule starts drawing as its last word lands
+    // each row's rule draws in together with that row's text, starting with its first word
     const rows = [...list.querySelectorAll(".index-row[data-slug]")];
     rows.forEach(row => {
-      const ws = row.querySelectorAll(".title .aw > span");
-      row.style.setProperty("--ld", (parseFloat(ws[ws.length - 1]?.style.getPropertyValue("--d")) || 0) + 450 + "ms");
+      const w = row.querySelector(".aw > span");
+      row.style.setProperty("--ld", (parseFloat(w?.style.getPropertyValue("--d")) || 0) + "ms");
     });
     void list.offsetWidth;
     list.classList.add("lines");
