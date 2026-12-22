@@ -1699,7 +1699,7 @@ function renderBlog() {
 let notesRequest;
 
 function loadNotes() {
-  notesRequest ??= fetch("notes.json")
+  notesRequest ??= fetch("../notes.json")  // notes.json stays in the repo root, where the pre-commit hook refreshes it
     .then((response) => (response.ok ? response.json() : []))
     .catch(() => []);
   return notesRequest;

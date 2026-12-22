@@ -1,49 +1,16 @@
 <!doctype html>
-<html lang="hr">
-  <head>
-    <!-- Google Analytics bez kolačića -->
-    <script>window.GA_MANUAL_PAGE_VIEWS = true;</script>
-    <script src="analytics.js"></script>
-    <!-- Umami (bez kolačića); page viewove za svaki prikaz šalje script.js -->
-    <script defer src="https://cloud.umami.is/script.js" data-website-id="bf2e002d-deb0-4e71-8429-99686d4d4a86" data-domains="www.teopeter.work,teopeter.work" data-auto-track="false"></script>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Project · Teo Peter</title>
-    <meta
-      name="description"
-      content="Selected design work by Teo Peter, graphic engineer in Zagreb, Croatia."
-    />
-    <link rel="stylesheet" href="styles.css?v=audit-3" />
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
-  </head>
-  <body>
-    <header class="site-header">
-      <div class="site-header-bar">
-        <a class="site-logo" href="index.html#cv">Teo Peter</a>
-        <nav class="site-nav" aria-label="Glavna navigacija">
-          <a href="index.html#projects" data-nav="work">Work</a>
-          <a href="index.html#blog" data-nav="notes">Notes</a>
-          <a href="index.html#about" data-nav="about">About</a>
-        </nav>
-        <a class="site-cta" href="mailto:teo_peter@outlook.com">Contact</a>
-      </div>
-    </header>
-    <div class="site-shell">
-      <main id="app" tabindex="-1"></main>
-      <footer class="site-footer" id="contact">
-        <nav class="social-links" aria-label="O meni">
-          <a href="https://chatgpt.com/?q=Give+me+a+concise%2C+well-sourced+summary+of+Teo+Peter%2C+a+graphic+designer+from+Zagreb.+Cover+his+projects%2C+put+focus+on+UX%2FUI+solution+and+branding+work%2C+previous+experience%2C+education%2C+and+notable+design+projects+as+well+as+published+research+articles+in+Acta+Graphica.+Make+it+short+and+helpful.&utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">Get a summary</a>
-          <a href="./Teo_Peter_CV_26.pdf" download>Download PDF</a>
-          <a href="./ai-playground/index.html" target="_blank" rel="noopener noreferrer">AI Playground</a>
-        </nav>
-        <nav class="social-links" aria-label="Kontakt">
-          <a href="https://www.linkedin.com/in/teo-peter-4516621a3/" data-profile="linkedin" target="_blank">LinkedIn</a>
-          <button class="footer-copy" type="button" data-copy="teo_peter@outlook.com"><span>Copy e-mail</span></button>
-        </nav>
-        <p class="footer-credit">Made with love with Figma + Claude</p>
-      </footer>
-    </div>
-
-    <script src="script.js?v=audit-3"></script>
-  </body>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Teo Peter · Work</title>
+<meta name="robots" content="noindex" />
+<script>
+  // old links (project.html?slug=…) open the same project on the new site
+  var slug = new URLSearchParams(location.search).get("slug") || "";
+  if (slug === "vlado-marek") slug = "vlado-martek";
+  location.replace("./" + (slug ? "#" + encodeURIComponent(slug) : ""));
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=./" /></noscript>
+</head>
+<body></body>
 </html>
