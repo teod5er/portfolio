@@ -67,7 +67,7 @@
     padding: var(--pad);
     display: flex; flex-direction: column;
     pointer-events: auto;
-    will-change: transform, width, height;
+    will-change: transform;
   }
   .card { color: var(--fg, #fff); background: var(--bg); overflow: hidden; }
   .card .meta { position: relative; z-index: 1; white-space: nowrap; }
@@ -138,18 +138,29 @@
   .index-row {
     /* titles at the display size get the room; the small columns sit narrow on the right */
     display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--fs-s) * 14) calc(var(--fs-s) * 2.5); column-gap: var(--pad); align-items: baseline;
-    padding: .3em 0 .34em; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    padding: .3em 0 .34em; position: relative;
   }
   .index-head { padding-bottom: .5em; }
-  .index-row:last-child { border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
-  /* the rules between rows fade in only once every word of the list has landed */
-  .index-row { transition: border-color .5s; }
-  .index-list:not(.lines) .index-row { border-color: transparent; }
+  /* the rules between rows: each one draws in from the left, row by row, once that row's words have landed */
+  .index-row::before, .index-row:last-child::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+    transform-origin: left; transform: scaleX(0);
+  }
+  .index-row:last-child::after { top: auto; bottom: 0; }
+  .index-head::before { display: none; }
+  .index-list.lines .index-row::before, .index-list.lines .index-row:last-child::after {
+    transform: none; transition: transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--ld, 0ms);
+  }
   .index-row .year { text-align: right; }
+  .index-row .title { font-size: .72em; }
   .index-row .client { white-space: nowrap; }
   .index-head { border-top: 0; }
   .index-row[data-open], .index-row[data-href] { cursor: pointer; }
-  .index-list:hover .index-row:not(.index-head):not(:hover) { color: color-mix(in srgb, currentColor var(--grey), transparent); }
+  /* hovering a row: the others ease to grey (and back) instead of switching at once */
+  .index-row:not(.index-head) { color: var(--ink); transition: color .45s cubic-bezier(.2,.7,.2,1); }
+  .index-list:hover .index-row:not(.index-head):not(:hover) { color: color-mix(in srgb, var(--ink) var(--grey), transparent); }
+  .index-list:hover .index-row:not(.index-head):hover { transition-duration: .2s; }
   .index-row.soon { color: color-mix(in srgb, currentColor var(--grey), transparent); cursor: default; }
   /* floating preview: follows the cursor, never catches it */
   .index-preview {
@@ -567,6 +578,7 @@ function measure() {
   // mobile: the intro reaches down to the first work, so its links sit right above it
   document.getElementById("intro").style.height = vert ? introL + gap0 + "px" : "";
   if (vert) snapPoints(); else scroller.innerHTML = "";
+  items.forEach(el => { el._w = el._h = el._t = null; });  // sizes were changed above: write everything again
   render();
 }
 
@@ -614,11 +626,16 @@ function render() {
     const k = isOutro[i] ? 1 : scaleAt(x);
     const len = full[i] * k, cross = (vert && isOutro[i] ? W : across * k);
     const w = vert ? cross : len, h = vert ? len : cross;
-    el.style.width = w + "px";
-    el.style.height = h + "px";
-    el.style.transform = vert
-      ? `translate3d(0, ${x + off}px, 0)`
-      : `translate3d(${x + off}px, ${H - h}px, 0)`;
+    // works past the far edge or fully scrolled away are not touched at all: no resizing, no layout
+    const away = x + off >= along || x + off + len <= 0;
+    if (away !== (el._away === true)) { el._away = away; el.style.visibility = away ? "hidden" : ""; }
+    if (away) { x += len; return; }
+    // only write what changed (to a tenth of a pixel)
+    const ws = w.toFixed(1) + "px", hs = h.toFixed(1) + "px";
+    const ts = vert ? `translate3d(0, ${(x + off).toFixed(1)}px, 0)` : `translate3d(${(x + off).toFixed(1)}px, ${(H - h).toFixed(1)}px, 0)`;
+    if (el._w !== ws) el.style.width = el._w = ws;
+    if (el._h !== hs) el.style.height = el._h = hs;
+    if (el._t !== ts) el.style.transform = el._t = ts;
     const show = k >= 0.5; // title appears once the work is half size
     if (show !== el.classList.contains("show-title")) {
       el.classList.toggle("show-title", show);
@@ -677,6 +694,9 @@ addEventListener("keydown", e => {
 addEventListener("resize", measure);
 desktop.addEventListener("change", measure);
 measure();
+// card videos play only while they are on screen
+const vio = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()));
+stage.querySelectorAll("video").forEach(v => vio.observe(v));
 // the first work is shown scaled to nothing at first, so lazy loading would hold its images back
 stage.querySelectorAll(".card:first-of-type img").forEach(img => img.loading = "eager");
 const introDone = animateText(document.getElementById("intro"), 150);
@@ -780,8 +800,15 @@ function setView(view) {
     const col = indexEl.querySelector(".index-col"), list = indexEl.querySelector(".index-list");
     col.scrollTop = col.scrollHeight;
     list.classList.remove("lines");
-    clearTimeout(list._lines);
-    list._lines = setTimeout(() => list.classList.add("lines"), animateText(list));
+    animateText(list);
+    // each row's rule starts drawing as its last word lands
+    const rows = [...list.querySelectorAll(".index-row[data-slug]")];
+    rows.forEach(row => {
+      const ws = row.querySelectorAll(".title .aw > span");
+      row.style.setProperty("--ld", (parseFloat(ws[ws.length - 1]?.style.getPropertyValue("--d")) || 0) + 450 + "ms");
+    });
+    void list.offsetWidth;
+    list.classList.add("lines");
   }
 }
 document.querySelector(".view-switch").addEventListener("click", e => {
