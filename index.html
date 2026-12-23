@@ -57,7 +57,7 @@
     display: flex; flex-direction: column;
   }
   .intro p + p { margin-top: 1em; }
-  .intro p { max-width: 15em; font-weight: 900; }  /* hero statement in Black */
+  .intro p { max-width: 15em; font-weight: 900; font-size: clamp(28px, 3.5vw, 61px); }  /* hero statement in Black, a step above the display size */
   .intro .foot {
     margin-top: auto;
     display: flex; align-items: flex-end; justify-content: space-between; gap: 1em;
@@ -259,10 +259,9 @@
 
     /* the carousel runs top to bottom: the intro is pinned at the top, the works rise from the bottom over it,
        growing as they near the top; the page scrolls natively over an invisible spacer */
-    /* the hero text starts on the same line as the switch, and stops short of it */
-    .intro { width: 100%; height: 58svh; }
-    .intro p { max-width: 80%; text-wrap: balance; }  /* hero text: balanced lines, at most 80% of the width */
-    .intro p:first-child::before { content: ""; float: right; width: calc(var(--fs-s) * 8.5 + var(--pad)); height: 1em; }  /* only the first line steps aside for the switch */
+    /* the hero text starts below the switch */
+    .intro { width: 100%; height: 58svh; padding-top: calc(var(--fs-s) * 1.25 + var(--pad) * 2.5); }
+    .intro p { font-size: min(var(--fs), 3.9svh); max-width: 80%; text-wrap: balance; }  /* hero text: balanced lines, at most 80% of the width */
     .scroller { display: block; position: relative; }
     .scroller i { position: absolute; left: 0; height: 1px; width: 1px; scroll-snap-align: start; }
     html { scroll-snap-type: y mandatory; }
@@ -594,11 +593,19 @@ const isOutro = items.map(el => el.classList.contains("outro")); // the About pa
 items.forEach((el, i) => { if (isOutro[i]) splitWords(el); });
 const scroller = document.getElementById("scroller");
 const MIN_SCALE = 0.25;
-let W, H, vert, along, across, introL, full = [], maxS = 0;
+let W, H, far, vert, along, across, introL, full = [], maxS = 0;
 let S = 0, target = 0, raf = 0, gap0 = 0;
 
+// mobile: the address bar hides on the first scroll and makes the window taller; everything is sized
+// for the small window (bar showing), so that never moves the works in the middle of a scroll
+const probe = document.createElement("div");
+probe.style.cssText = "position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none";
+document.body.append(probe);
+const viewH = unit => { probe.style.height = "100" + unit; return probe.offsetHeight || innerHeight; };
+
 function measure() {
-  W = innerWidth; H = innerHeight; vert = !desktop.matches;
+  vert = !desktop.matches; W = innerWidth; H = vert ? viewH("svh") : innerHeight;
+  far = vert ? Math.max(H, viewH("lvh")) : W;  // works are drawn up to here, also once the bar is gone
   along = vert ? H : W;     // the direction the works travel
   across = vert ? W : H;    // full size the other way
   introL = vert ? H * 0.58 : Math.max(380, W * 0.54);
@@ -670,7 +677,7 @@ function render() {
     const k = isOutro[i] ? 1 : scaleAt(x);
     const len = full[i] * k;
     // works past the far edge or fully scrolled away are not touched at all: no resizing, no layout
-    const away = x + off >= along || x + off + len <= 0;
+    const away = x + off >= far || x + off + len <= 0;
     if (away !== (el._away === true)) { el._away = away; el.style.visibility = away ? "hidden" : ""; }
     if (away) { x += len; return; }
     // every work keeps its full size and is only scaled: the graphics card scales the finished picture,
@@ -700,6 +707,16 @@ function render() {
 
 // the carousel glides after the wheel: a soft ease that runs at the same speed on 60 Hz and 120 Hz screens
 let lastT = 0;
+// scrolling before the opening animation is over: skip its wait and play the rest fast
+let introAnim = null;
+function hurryIntro() {
+  if (!introAnim) return;
+  const a = introAnim, wait = a.effect.getTiming().delay;
+  introAnim = null;
+  if (a.playState === "finished") return;
+  if ((a.currentTime || 0) < wait) a.currentTime = wait;
+  a.updatePlaybackRate(4);
+}
 function tick(t) {
   const dt = Math.min(64, lastT ? t - lastT : 16.7);
   lastT = t;
@@ -709,6 +726,7 @@ function tick(t) {
   if (S === target) { raf = 0; lastT = 0; } else raf = requestAnimationFrame(tick);
 }
 function go(to) {
+  hurryIntro();
   target = Math.max(0, Math.min(maxS, to));
   if (!raf) raf = requestAnimationFrame(tick);
 }
@@ -716,6 +734,7 @@ function go(to) {
 let sRaf = 0;
 addEventListener("scroll", () => {
   if (!vert || sRaf) return;
+  if (scrollY > 0) hurryIntro();
   sRaf = requestAnimationFrame(() => { sRaf = 0; S = target = Math.max(0, Math.min(maxS, scrollY)); render(); });
 }, { passive: true });
 
@@ -747,10 +766,15 @@ addEventListener("keydown", e => {
   if (e.key === "Home") go(0);
   if (e.key === "End") go(maxS);
 });
-addEventListener("resize", measure);
+addEventListener("resize", () => {
+  if (vert && !desktop.matches && innerWidth === W && viewH("svh") === H) return;  // only the address bar moved
+  measure();
+});
 desktop.addEventListener("change", measure);
 measure();
-// once the page has loaded, fetch and decode the card images one by one in quiet moments,
+// the first three works are fetched and decoded right away, ready for an early first scroll
+stage.querySelectorAll(".card:nth-of-type(-n+3) img").forEach(img => { img.loading = "eager"; img.decode?.().catch(() => {}); });
+// once the page has loaded, fetch and decode the other card images one by one in quiet moments,
 // so none of them is decoded in the middle of a scroll
 addEventListener("load", () => {
   const imgs = [...stage.querySelectorAll("img[loading=lazy]")];
@@ -766,12 +790,10 @@ addEventListener("load", () => {
 // card videos play only while they are on screen
 const vio = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()));
 stage.querySelectorAll("video").forEach(v => vio.observe(v));
-// the first work is shown scaled to nothing at first, so lazy loading would hold its images back
-stage.querySelectorAll(".card:first-of-type img").forEach(img => img.loading = "eager");
 const introDone = animateText(document.getElementById("intro"), 150);
 // while the intro text is still landing, the first work grows out of the bottom-right corner
 if (!location.hash && !scrollY && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  stage.animate(
+  introAnim = stage.animate(
     [{ transform: "scale(0)" }, { transform: "scale(1)" }],
     { duration: 1300, delay: Math.round(introDone * 0.4), easing: "cubic-bezier(.65,0,.25,1)", fill: "backwards" }
   );
